@@ -1,0 +1,11 @@
+*
+!Dockerfile
+!web/
+!web/**
+web/node_modules/
+web/dist/
+!server/
+!server/**
+server/dist/
+server/ui_dist/
+server/deploy/
