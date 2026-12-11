@@ -1,0 +1,30 @@
+CREATE TABLE IF NOT EXISTS units (
+ id text PRIMARY KEY, name text NOT NULL, parent text REFERENCES units, config jsonb NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS users (
+ id text PRIMARY KEY, login text UNIQUE NOT NULL, password text NOT NULL, role text NOT NULL, unit text REFERENCES units,
+ units jsonb NOT NULL DEFAULT '[]', boxes jsonb NOT NULL DEFAULT '[]', disabled boolean NOT NULL DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS sessions (id text PRIMARY KEY, owner_id text REFERENCES users, expires timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS devices (
+ id text PRIMARY KEY, name text NOT NULL, unit text REFERENCES units, meta jsonb NOT NULL, token_hash text UNIQUE NOT NULL,
+ seen timestamptz, status jsonb NOT NULL DEFAULT '{}', revoked boolean NOT NULL DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS pairs(code text PRIMARY KEY, proof text NOT NULL, meta jsonb NOT NULL, expires timestamptz NOT NULL, box text REFERENCES devices, delivered boolean NOT NULL DEFAULT false);
+CREATE TABLE IF NOT EXISTS media (
+ id text PRIMARY KEY, unit text NOT NULL REFERENCES units, name text NOT NULL, ext text NOT NULL, state text NOT NULL,
+ error text NOT NULL DEFAULT '', settings jsonb NOT NULL, bytes bigint NOT NULL DEFAULT 0, sha text NOT NULL DEFAULT '',
+ kind text NOT NULL DEFAULT '', seconds real NOT NULL DEFAULT 0, tag text NOT NULL DEFAULT '', valid_from bigint NOT NULL DEFAULT 0,
+ valid_until bigint NOT NULL DEFAULT 0, archived boolean NOT NULL DEFAULT false, created timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS drafts(unit text PRIMARY KEY REFERENCES units, rev bigint NOT NULL DEFAULT 0, body jsonb NOT NULL, author text NOT NULL,
+ approved text NOT NULL DEFAULT '', fingerprint text NOT NULL DEFAULT '', reason text NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS publications(id bigserial PRIMARY KEY,unit text NOT NULL REFERENCES units, rev bigint NOT NULL, body jsonb NOT NULL, created timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS manifests(id bigserial PRIMARY KEY, box text NOT NULL REFERENCES devices, publication bigint REFERENCES publications, body jsonb NOT NULL, created timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS manifests_box ON manifests(box,id DESC);
+CREATE TABLE IF NOT EXISTS notices(id text PRIMARY KEY, box text REFERENCES devices, media text REFERENCES media, until_ms bigint NOT NULL, cancelled boolean DEFAULT false, status text DEFAULT 'pending');
+CREATE INDEX IF NOT EXISTS notices_box ON notices(box,until_ms DESC);
+CREATE TABLE IF NOT EXISTS events(box text REFERENCES devices, event_id text NOT NULL, media text NOT NULL, campaign text NOT NULL, version bigint NOT NULL, started bigint NOT NULL, played bigint NOT NULL, outcome text NOT NULL, synced timestamptz DEFAULT now(), PRIMARY KEY(box,event_id));
+CREATE TABLE IF NOT EXISTS audit(id bigserial PRIMARY KEY, actor text NOT NULL, unit text NOT NULL, action text NOT NULL, object text NOT NULL, created timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS incidents(id bigserial PRIMARY KEY, box text REFERENCES devices, cause text NOT NULL, opened timestamptz DEFAULT now(), closed timestamptz, sent boolean DEFAULT false, recovered boolean DEFAULT false);
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_incident ON incidents(box,cause) WHERE closed IS NULL;
