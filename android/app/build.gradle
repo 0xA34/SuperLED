@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'vn.toantrung.led'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig { applicationId 'vn.toantrung.led'; minSdk 26; targetSdk 35; versionCode 100; versionName '1.0.0' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all { systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2' }
+    }
+    signingConfigs {
+        if (System.getenv('LED_KEYSTORE')) {
+            pilotRelease {
+                storeFile file(System.getenv('LED_KEYSTORE'))
+                storePassword System.getenv('LED_STORE_PASSWORD')
+                keyAlias System.getenv('LED_KEY_ALIAS')
+                keyPassword System.getenv('LED_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.pilot' }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            if (System.getenv('LED_KEYSTORE')) signingConfig signingConfigs.pilotRelease
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-ui:1.5.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}
