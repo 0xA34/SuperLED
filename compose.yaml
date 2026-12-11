@@ -1,0 +1,48 @@
+name: led-control
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ledcontrol
+      POSTGRES_USER: led
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U led -d ledcontrol"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  server:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${LED_PORT:-8879}:8879"
+    environment:
+      DATABASE_URL: postgres://led:${DB_PASSWORD}@postgres:5432/ledcontrol?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ADMIN_LOGIN: ${ADMIN_LOGIN:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-512}
+      FFMPEG_WORKERS: ${FFMPEG_WORKERS:-2}
+      LOGIN_MAX_PER_SECOND: ${LOGIN_MAX_PER_SECOND:-5}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-20}
+      LOGIN_WINDOW_SECONDS: ${LOGIN_WINDOW_SECONDS:-60}
+      SMTP_ADDR: ${SMTP_ADDR:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-led@localhost}
+    volumes:
+      - media:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8879/health"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+volumes:
+  pgdata:
+  media:
