@@ -1,190 +1,171 @@
-# SuperLED — Android Player
+# Android Player — LED Control
 
-App Android chạy trên box/TV gắn màn hình LED. App ghép nối với server SuperLED, nhận lịch phát, tải video/ảnh về máy và phát theo lịch, kể cả khi mất mạng.
+Player chạy trên Android Box hoặc Android TV, theo SRS 1.2 và [README tổng thể](../README.md). Box ghép với máy chủ `server/`, lưu lịch cùng các file đã kiểm tra SHA-256 vào bộ nhớ trong, rồi phát theo giờ. Khi mất Internet, Box vẫn phát từ phiên bản đã kích hoạt.
 
-Phần này được xây lại từ đầu, lấy project **SmartDisplay** làm tham khảo. Không chép nguyên code cũ. Làm theo từng mốc nhỏ, mốc nào cũng chạy được.
+**Android thống nhất viết bằng Kotlin.** Bản pilot Java trong `app/src/main/java/vn/toantrung/led/*.java` do Trần Hữu Trọng viết (commit `39c2b25`). Bản này đang chạy được với máy chủ thật và có 5 ca kiểm thử Robolectric. Nhóm Android giữ nó làm bản tham chiếu, rồi **thay dần từng gói bằng Kotlin** trong cùng module. Không thêm file Java mới.
 
-> Trạng thái: **chưa có code**. Mới có kế hoạch này.
+## Cấu trúc
 
----
-
-## 1. Yêu cầu theo đề bài
-
-Dấu `*` là yêu cầu nâng cao.
-
-| # | Yêu cầu trong đề | Mức | Cách làm dự kiến | Mốc |
-|---|---|---|---|---|
-| R1 | Kết nối được tới backend | Cơ bản | Ghép nối bằng mã số (mục 4), sau đó gọi API có xác thực | M2 |
-| R2 | Điều khiển từ xa (đề ghi "nâng cao nếu và tiến về xa", hiểu là *điều khiển từ xa*) | `*` | WebSocket: phát ngay, đổi âm lượng, tải lại lịch, khởi động lại app | M5 |
-| R3 | Phát video theo lịch server đặt ra | Cơ bản | ExoPlayer (Media3) và bộ lập lịch thuần logic | M1, M3 |
-| R4 | Lưu được video | Cơ bản | Cache trên bộ nhớ trong, tải tiếp khi đứt mạng, kiểm tra SHA-256 | M3 |
-| R5 | Lưu được lịch phát | Cơ bản | Lưu bản lịch đang dùng thành file JSON, ghi kiểu atomic | M3 |
-| R6 | Mất điện thì tự bật lại (làm Home Screen mặc định) | `*` | Làm launcher HOME, nhận `BOOT_COMPLETED`, chạy foreground service | M4 |
-| R7 | Server tắt hoặc mất kết nối vẫn chạy offline | `*` | Offline-first: chỉ phát từ lịch và file đã lưu, mạng chỉ dùng để cập nhật | M3 |
-| R8 | Không tràn bộ nhớ | `*` | Bộ nhớ trong: giới hạn cache và dọn file thừa. RAM: chỉ một player, giải mã ảnh có thu nhỏ, kiểm tra rò rỉ | M3, M6 |
-| R9 | Obfuscate (xáo trộn code) | Chung | R8 minify và shrink resources ở bản release | M7 |
-| R10 | Script build tự động | Chung | `gradlew` và biến môi trường để ký app, được gọi từ script build chung của repo | M7 |
-
-**Luồng ghép nối theo đề:**
-1. Người dùng mở app, app gửi yêu cầu kết nối tới server.
-2. App hiện một mã số.
-3. Trang web quản trị hiện mã đó, kèm tên thiết bị, IP, Android SDK.
-4. Người quản trị xác nhận có muốn kết nối hay không.
-5. App nhận kết quả và chuyển sang chế độ phát.
-
-**Chưa làm** (SmartDisplay có nhưng đề không yêu cầu): phát trang web, phát luồng HLS trực tiếp, chụp màn hình gửi về, tiến trình watchdog riêng. Làm xong R1–R10 rồi mới cân nhắc.
-
----
-
-## 2. Công nghệ
-
-| Phần | Lựa chọn | Ghi chú |
+| Đường dẫn | Nội dung | Người phụ trách |
 |---|---|---|
-| Ngôn ngữ / IDE | Kotlin, Android Studio | Theo đề |
-| Build | Gradle Kotlin DSL và version catalog (`libs.versions.toml`) | Dùng bản stable mới nhất lúc tạo project |
-| SDK | `minSdk` 28 (Android 9), `targetSdk` theo yêu cầu mới nhất của Android Studio | Xem câu hỏi Q1 ở mục 9 |
-| Phát media | AndroidX Media3 ExoPlayer | Video local, sau này thêm HLS nếu cần |
-| Mạng | OkHttp (HTTP và WebSocket) | |
-| JSON | kotlinx.serialization | Cần keep rule cho R8 |
-| Bất đồng bộ | Coroutines và Flow | |
-| Lưu trữ | File JSON ghi atomic, SharedPreferences, Android Keystore để mã hóa token | Chưa cần Room |
-| Kiểm thử | JUnit cho logic thuần, LeakCanary ở bản debug | |
+| `build.gradle`, `settings.gradle`, `app/build.gradle` | Gradle (AGP 8.7.3), plugin Kotlin, ký release bằng biến `LED_*` | Minh Hiền |
+| `app/src/main/java/vn/toantrung/led/protocol/` | Model JSON đúng theo API của `server/`, không phụ thuộc Android | Minh Hiền |
+| `…/network/` | `BoxApi`: gọi HTTP và WebSocket tới máy chủ | Minh Hiền |
+| `…/pairing/` | Ghép Box: lấy mã 6 số, chờ duyệt, nhận token | Minh Hiền |
+| `…/sync/` | Heartbeat, manifest, tải file, khung tải, gửi lượt phát, xác nhận thông báo | Minh Hiền |
+| `…/cache/`, `…/storage/` | File media đã xác minh, SQLite (phiên bản đang chạy, lượt phát), token, đồng hồ tin cậy | Minh Hiền |
+| `…/scheduler/` | Chọn nội dung: thông báo → lịch → nội dung mặc định, hạn media | Chí Thái |
+| `…/playback/` | Media3 ExoPlayer, chuyển video/ảnh, mở và đóng lượt phát | Chí Thái |
+| `…/ui/` | Nhập địa chỉ máy chủ, màn hiện mã ghép, mẫu kiểm tra màn hình, menu kỹ thuật | Chí Thái |
+| `…/system/` | Tự bật khi khởi động, làm Home mặc định | Chí Thái |
+| `app/src/test/` | Kiểm thử JUnit và Robolectric, gồm 5 ca của bản pilot | Cả hai |
+| `dist/LED-Player-pilot.apk` | APK pilot để cài thử (`vn.toantrung.led.pilot`) | |
 
----
+**Thay Java bằng Kotlin:**
 
-## 3. Kiến trúc dự kiến
+| File Java của pilot | Thay bằng | Người |
+|---|---|---|
+| `Link.java`: ghép, heartbeat, đồng bộ, tải, WebSocket | `pairing/`, `network/`, `sync/` | Minh Hiền |
+| `LocalStore.java`: SQLite, file media, lượt phát | `storage/`, `cache/` | Minh Hiền |
+| `Rules.java`: chọn lịch, hạn media, khung tải | `scheduler/`; riêng khung tải chuyển sang `sync/` | Chí Thái (khung tải: Minh Hiền) |
+| `PlayerActivity.java`: phát, mẫu thử, nhập URL | `playback/`, `ui/` | Chí Thái |
+| `Boot.java` | `system/` | Chí Thái |
 
-Bắt đầu với **một tiến trình**, chia package rõ ràng. Khi cần thì tách watchdog ra tiến trình riêng (M6).
+Một file Java chỉ được xóa khi bản Kotlin thay thế đã chạy qua đúng những ca kiểm thử mà file Java đó đang có.
 
-```
-app/src/main/java/<package>/
-  protocol/    Model JSON và chữ ký: giao kèo với backend, không phụ thuộc Android
-  network/     ApiClient (HTTP), DeviceSocket (WebSocket)
-  pairing/     Máy trạng thái ghép nối: register → hiện mã → hỏi trạng thái → paired/expired
-  sync/        Tải lịch, gọi cache, kích hoạt lịch mới (có khóa mutex, không chạy trùng)
-  cache/       MediaCache: tải tiếp bằng Range, kiểm tra SHA-256, dọn file, giới hạn dung lượng
-  storage/     DeviceStore (prefs và token mã hóa), ScheduleStore (file JSON atomic)
-  scheduler/   SchedulerEngine: logic thuần, chọn mục cần phát tại thời điểm T
-  playback/    PlaybackController: giữ ExoPlayer, chuẩn bị trước mục kế tiếp
-  ui/          PlayerActivity (chỉ hiển thị), PairingScreen, SetupScreen
-  system/      BootReceiver, foreground service, kiosk / Device Owner
-```
+## Thông số chung
 
-**Ranh giới giữa hai người** (chốt ở M0 để làm song song, mỗi bên dùng bản giả của bên kia):
+Các thông số này khớp với README tổng thể. Muốn đổi thì phải đổi ở cả hai nơi.
+
+| Mục | Giá trị |
+|---|---|
+| Package | Release `vn.toantrung.led` (chỉ HTTPS). Debug và pilot thêm hậu tố `.pilot`, cho phép HTTP trong LAN |
+| SDK | `minSdk` 26 (Android 8.0), `compileSdk` và `targetSdk` 35, Build Tools 35, JDK 17 |
+| Thư viện | Kotlin, coroutines, kotlinx.serialization, OkHttp, Media3, SQLite |
+| Ký release | `LED_KEYSTORE` (đường dẫn tuyệt đối), `LED_KEY_ALIAS`, `LED_STORE_PASSWORD`, `LED_KEY_PASSWORD` |
+| Build toàn hệ thống | `./build_all.sh` ở thư mục gốc chạy `:app:testDebugUnitTest :app:assembleRelease` (R8), rồi chép APK vào `dist/` |
+
+## Hành vi Box cần đạt
+
+Đánh mã theo ca nghiệm thu trong [NGHIEM-THU.md](../NGHIEM-THU.md).
+
+1. **Kết nối:** người dùng nhập địa chỉ máy chủ trên Box, ví dụ `http://192.168.1.20:8879` cho pilot trong LAN, hoặc tên miền HTTPS cho bản release. Đổi máy chủ từ menu kỹ thuật thì phải ghép lại.
+2. **Ghép (NT-03):** Box gửi tên, IP, SDK, mã phần cứng và kích thước màn hình, rồi nhận mã 6 số. Mã có hiệu lực 5 phút và chỉ dùng một lần. Người quản trị đối chiếu thông tin trong **Thiết bị → Ghép thiết bị**. Token chỉ được cấp một lần.
+3. **Heartbeat (NT-04, NT-07):** Box gửi heartbeat mỗi 15 giây và lấy giờ máy chủ để làm đồng hồ tin cậy. Máy chủ đánh dấu Box Offline sau khoảng 33 giây không nhận được heartbeat.
+4. **Phiên bản (NT-01):** Box tải từng file vào tệp tạm, kiểm tra kích thước và SHA-256, rồi đổi tên. Chỉ khi đủ file mới kích hoạt phiên bản mới, trong một giao dịch SQLite. Phiên bản không bao giờ bị lùi. Tải lỗi hoặc thiếu chỗ thì giữ nguyên bản đang chạy.
+5. **Chọn nội dung (NT-02, NT-10, NT-11):**
+   - Thông báo còn hạn được phát trước nhất. Sau đó là lịch, rồi đến nội dung mặc định.
+   - Cùng mức ưu tiên thì lịch riêng của Box thắng lịch đơn vị.
+   - Lịch xuyên đêm (ví dụ 22:00–02:00) tính theo thứ của tối hôm bắt đầu.
+   - Media hết hạn bị bỏ đúng thời điểm.
+   - Nếu không có đồng hồ tin cậy, Box về màn chờ.
+6. **Lượt phát (NT-09):** mỗi lượt được ghi vào SQLite ngay khi bắt đầu. Nếu mất điện giữa chừng, lượt đó thành *chưa xác định* (`unknown`). Box chỉ xóa lượt phát sau khi máy chủ xác nhận đã nhận.
+7. **Khung tải (NT-13):** Box chỉ tải trong khung giờ của đơn vị. Máy chủ giới hạn băng thông theo kbps.
+8. **Mẫu kiểm tra (NT-08):** nhấn OK/Menu trên remote hoặc nhấn giữ màn hình để mở. Có nền đỏ, lục, lam và lưới có vòng tròn cùng số ở bốn góc. Mẫu được vẽ theo vùng LED đã cấu hình và tự thoát sau 60 giây.
+9. **Thu hồi (NT-04):** khi API `/api/box/*` trả 401, Box xóa token và dữ liệu, rồi quay về màn ghép.
+10. **Tự chạy:** app làm Home mặc định và tự mở khi Box khởi động xong.
+
+## Giao kèo với máy chủ
+
+Lấy theo `server/devices.go`, `server/ops.go`, `server/plans.go` và `server/media.go` trên `main`.
+
+Lưu ý định dạng:
+- Tên trường JSON viết hoa đúng như struct Go, vì server không khai báo tag JSON.
+- Khi lỗi, server trả `{"error": "…"}`.
+
+**Ghép thiết bị** (không cần token):
+
+| API | Gửi | Nhận |
+|---|---|---|
+| `POST /api/pair/start` | `{Name, IP, SDK, Hardware, Size}` | `{Code, Proof, Expires}`. Giới hạn 15 lần mỗi phút cho mỗi IP |
+| `POST /api/pair/poll` | `{Code, Proof}` | `{pending: true}` khi chờ duyệt, hoặc `{id, token}`. Trả 410 khi mã đã dùng hoặc hết hạn |
+| `GET /api/pair/ws` | Gửi Meta ngay khi mở kết nối | Nhận `{Code, Proof, Expires}`, sau đó `{id, token}` |
+
+**Box đã ghép** (header `Authorization: Bearer <token>`; 401 nghĩa là đã bị thu hồi):
+
+| API | Gửi | Nhận |
+|---|---|---|
+| `POST /api/box/beat` | `{Active, Received, Free, Playing, State, Error}` | `{now}`: giờ máy chủ, tính bằng mili giây |
+| `GET /api/box/manifest` | | `{Version, Config, Plan{Lists, Slots, Fallback}, Files{id: File}}` |
+| `GET /api/box/file/{id}` | | File `video/mp4` hoặc `image/png` có `Content-Length`. Kết nối bị cắt khi khung tải đóng |
+| `GET /api/box/notice` | | `{}`, hoặc `{id, until, file}` |
+| `POST /api/box/notice` | `{ID, State}`, với `State` là `received`, `playing` hoặc `ended` | |
+| `POST /api/box/events` | Tối đa 250 lượt: `[{ID, Media, Campaign, Version, Started, Played, Outcome}]` | Server bỏ qua lượt gửi trùng |
+| `GET /api/box/ws` | | Nhận `{version, notice}` mỗi khi có thay đổi, kèm ping 3 giây một lần |
+
+Một `File` gồm `{ID, Name, Kind, SHA, Tag, Bytes, ValidFrom, ValidUntil, Seconds}`. Server chuyển GIF, MOV, AVI sang MP4 và ảnh sang PNG, nên Box chỉ cần phát hai loại này.
+
+**Cần đề nghị backend:** hỗ trợ `Range` cho `/api/box/file/{id}`. Hiện tại, nếu đứt kết nối hoặc khung tải đóng giữa chừng, Box phải tải lại file từ đầu.
+
+## Ranh giới giữa hai người
+
+Minh Hiền cài đặt các interface dưới đây, Chí Thái dùng chúng. Chốt ở M0 để hai người làm song song được, mỗi bên dùng bản giả của bên kia khi viết test.
 
 ```kotlin
-interface ScheduleRepository {            // Dev A cài đặt, Dev B dùng
-    val activeSchedule: StateFlow<ScheduleDocument?>
+interface ManifestSource {                  // phiên bản đang chạy và thông báo hiện tại
+    val active: StateFlow<Manifest?>
+    val notice: StateFlow<Notice?>
 }
-interface MediaCache {                    // Dev A cài đặt, Dev B dùng
-    fun fileFor(mediaId: String): File?   // null nghĩa là chưa tải xong, bỏ qua mục này
+interface MediaFiles {                      // null nghĩa là file chưa sẵn sàng, bỏ qua mục đó
+    fun fileFor(entry: FileEntry): File?
+}
+interface TrustedClock {                    // null nghĩa là chưa có giờ tin cậy, Box về màn chờ
+    fun nowMs(): Long?
+}
+interface PlayLog {                         // ghi lượt phát; phần gửi lên server do sync/ lo
+    fun open(event: PlayEvent)
+    fun close(id: String, playedMs: Long, outcome: Outcome)
+    fun noticeState(noticeId: String, state: NoticeState)
 }
 ```
 
-Hướng phụ thuộc một chiều: `ui → playback → scheduler → protocol`, và `sync → network/cache/storage → protocol`. Package `scheduler` và `protocol` không import gì của Android, nên test bằng JUnit thuần được.
+Hướng phụ thuộc chỉ đi một chiều: `ui → playback → scheduler → protocol`, và `sync → network/cache/storage → protocol`. Hai gói `protocol` và `scheduler` không dùng API của Android, nên test được bằng JUnit thuần.
 
----
+## Phân công
 
-## 4. Giao kèo với Backend (làm trước khi viết code mạng)
-
-Backend cũng đang xây lại, nên **giao thức phải được viết thành văn bản trước** (ví dụ `docs/protocol.md` ở gốc repo) và cả hai phía cùng duyệt. Nội dung tối thiểu:
-
-| API | Mục đích | Mốc |
+| | **Minh Hiền**: kết nối và dữ liệu | **Chí Thái**: phát và thiết bị |
 |---|---|---|
-| `POST /api/device/register` | Gửi `device_id`, tên, model, Android SDK, phiên bản app. Nhận lại mã ghép nối | M2 |
-| `GET /api/device/pairing-status` | Hỏi định kỳ: `pending`, `paired` (kèm token), hoặc `expired` | M2 |
-| `GET /api/device/schedule` | Lấy bản lịch có `version`, `server_time`, `timezone`, `media[]`, `playlists[]`, `schedules[]` | M3 |
-| `GET /media/{id}` | Tải file, có hỗ trợ `Range` | M3 |
-| `WS /api/device/ws` | `hello`, `heartbeat`, `schedule_updated`, `command`, `ack` | M5 |
+| Gói | `protocol`, `network`, `pairing`, `sync`, `cache`, `storage` | `scheduler`, `playback`, `ui`, `system` |
+| Yêu cầu của đề | Kết nối backend, điều khiển từ xa, lưu video, lưu lịch, offline (phần dữ liệu), không đầy bộ nhớ trong, script build | Phát theo lịch, tự bật khi mất điện và làm Home, offline (phần phát), RAM, obfuscate |
+| Ca nghiệm thu | NT-01, NT-03, NT-04, NT-07, NT-09 (gửi), NT-11 (nhận và xác nhận), NT-13 | NT-02, NT-05, NT-08, NT-09 (ghi), NT-10, NT-11 (phát) |
 
-Cần chốt cùng backend:
-- Cách xác thực thiết bị: token kiểu Bearer cho đơn giản, hoặc ký HMAC như SmartDisplay.
-- Định dạng giờ và múi giờ. Thứ trong tuần dùng ISO (1 = thứ Hai).
-- Mã lỗi khi token bị thu hồi.
-- Tốt nhất có vài **ví dụ JSON mẫu** để Android dùng làm fixture test và backend dùng làm test hợp đồng.
+Mỗi PR do người còn lại review.
 
-Khi backend chưa có API, Android dùng **server giả** để chạy thử: MockWebServer của OkHttp trong test, hoặc file JSON tĩnh.
+## Lộ trình
 
----
-
-## 5. Phân công 2 người
-
-Chia theo chiều dọc để ít đụng file của nhau. Điền tên thật vào bảng.
-
-| | **Dev A**: Kết nối và dữ liệu | **Dev B**: Phát và thiết bị |
-|---|---|---|
-| Người | **Minh Hiền** | **Chí Thái** |
-| Package | `protocol`, `network`, `pairing`, `sync`, `cache`, `storage` | `scheduler`, `playback`, `ui`, `system` |
-| Yêu cầu | R1, R2, R4, R5, R7 (phần dữ liệu), R8 (bộ nhớ trong) | R3, R6, R7 (phần phát), R8 (RAM), R9 |
-| Làm việc với BE | Chốt giao kèo ở mục 4 | Ít |
-| Việc chung | Review PR của Dev B | Review PR của Dev A |
-
-Mỗi PR do **người kia review**. Ai cũng phải đọc hiểu được phần của người còn lại.
-
----
-
-## 6. Lộ trình
-
-Mỗi mốc phải chạy được và có điều kiện "xong" kiểm tra được.
-
-| Mốc | Dev A (Minh Hiền) | Dev B (Chí Thái) | Xong khi |
+| Mốc | Minh Hiền | Chí Thái | Xong khi |
 |---|---|---|---|
-| **M0**: Khung | Tạo project, version catalog, CI build. Viết bản nháp giao kèo | Viết interface ở mục 3 và bản giả của chúng | `./gradlew assembleDebug testDebugUnitTest` chạy được trên CI, hai interface đã merge |
-| **M1**: Phát offline cứng | Model `ScheduleDocument` và test parse JSON mẫu | ExoPlayer phát 2–3 video có sẵn trên máy, `SchedulerEngine` và unit test | Box phát lặp playlist từ JSON giả, không cần mạng |
-| **M2**: Ghép nối | `ApiClient`, register, hỏi trạng thái ghép nối, lưu token mã hóa | Màn hình hiện mã số và các trạng thái chờ, lỗi, đã ghép nối | Mở app, admin xác nhận trên web, app chuyển sang chế độ phát |
-| **M3**: Đồng bộ và offline | Tải lịch, tải media (Range, SHA-256), lưu lịch, kích hoạt lịch mới, dọn file thừa **sau** khi kích hoạt | Phát theo lịch thật, đổi playlist khi lịch đổi, bỏ qua mục chưa tải xong | Rút mạng hoặc tắt server mà box vẫn phát đúng lịch, cắm mạng lại thì tự cập nhật |
-| **M4**: Tự bật lại | Foreground service giữ đồng bộ chạy nền | Launcher HOME, `BootReceiver`, chặn nút BACK, màn hình Setup có PIN | Rút điện, cắm lại thì app tự lên và phát tiếp đúng vị trí trong lịch |
-| **M5**: Điều khiển từ xa `*` | WebSocket, kết nối lại có backoff, heartbeat, hàng đợi sự kiện, ack | Thực hiện lệnh: phát ngay, âm lượng, khởi động lại app | Admin bấm lệnh trên web, box làm theo trong vòng 2 giây |
-| **M6**: Bền bỉ `*` | Giới hạn cache, ngưỡng dung lượng trống, xử lý khi đầy bộ nhớ | Theo dõi RAM bằng LeakCanary, xử lý crash và tự khởi động lại, chuyển mục mượt | Chạy liên tục 72 giờ trên box thật, không crash, RAM không tăng dần, đĩa không đầy |
-| **M7**: Phát hành | Ký app bằng biến môi trường, tích hợp vào script build chung | R8 obfuscate, keep rule, lưu file `mapping.txt` riêng | `assembleRelease` ra APK đã obfuscate, cài lên box chạy đúng như bản debug |
+| **M0**: Kotlin vào module | Thêm plugin Kotlin và các gói `protocol`, `network`. Viết interface ranh giới | Tạo gói `scheduler` và port `Rules` sang Kotlin cùng test | `:app:testDebugUnitTest` qua cả test Java cũ lẫn test Kotlin mới |
+| **M1**: Ghép | `pairing/`: lấy mã, chờ duyệt, lưu token, xử lý 410 và 429 | `ui/`: nhập URL, hiện mã cùng tên, IP, SDK | Ghép được với máy chủ thật chạy bằng `Start-Windows.ps1 -Lan` |
+| **M2**: Phiên bản và file | `cache/`, `storage/`: tải, kiểm tra SHA-256, kích hoạt bằng giao dịch SQLite, không lùi phiên bản | `playback/`: phát từ `ManifestSource` và `MediaFiles` | Qua NT-01 trên máy thật |
+| **M3**: Đồng bộ và sự kiện | `sync/`: heartbeat, đồng hồ tin cậy, WebSocket, lượt phát, xác nhận thông báo, khung tải | Ghi lượt phát, phát thông báo | Qua NT-04, NT-09, NT-11, NT-13 |
+| **M4**: Bỏ Java | Xóa `Link.java`, `LocalStore.java` | Xóa `PlayerActivity.java`, `Rules.java`, `Boot.java` | Không còn file `.java` trong `app/src/main` |
+| **M5**: Thiết bị thật | Thử đầy bộ nhớ, mất mạng lâu | Home, tự bật, chuyển cảnh mượt, RAM ổn định | Ghi đủ bảng "Ghi tại điểm lắp" trong NGHIEM-THU.md |
+| **M6**: Phát hành | Ký bằng biến `LED_*`, chạy `build_all.sh` | R8 và keep rule cho kotlinx.serialization | APK release đã ký, cài lên Box chạy đúng như bản debug |
 
----
+## Chạy thử
 
-## 7. Bài học từ SmartDisplay
+1. Chạy máy chủ theo README tổng thể: `.\Start-Windows.ps1 -Lan`, rồi mở `http://localhost:8879`.
+2. Build và cài bản debug (`vn.toantrung.led.pilot`):
 
-Những điểm **giữ lại**:
-- Offline-first: luôn phát từ dữ liệu đã lưu, mạng chỉ để cập nhật.
-- Ghi file kiểu atomic (ghi ra file tạm rồi đổi tên). Tải tiếp bằng `Range` và kiểm tra hash.
-- `SchedulerEngine` thuần logic: hỗ trợ khung giờ qua nửa đêm, có ưu tiên, tính vị trí trong vòng lặp theo giờ thực.
-- Hiệu chỉnh lệch giờ theo `server_time`. Chỉ xóa token khi server báo rõ là đã thu hồi.
+   ```powershell
+   cd android
+   .\gradlew.bat :app:testDebugUnitTest
+   .\gradlew.bat :app:assembleDebug
+   adb install -r app\build\outputs\apk\debug\app-debug.apk
+   ```
 
-Những điểm **làm khác**:
-1. Không dồn mọi thứ vào `PlayerActivity`. Activity chỉ hiển thị.
-2. Chuẩn bị sẵn mục kế tiếp để chuyển cảnh không bị màn đen.
-3. Chỉ dọn cache **sau** khi lịch mới đã kích hoạt, hoặc khi thật sự thiếu chỗ.
-4. Không băm lại SHA-256 toàn bộ file mỗi lần đồng bộ. Lưu lại kết quả đã kiểm tra.
-5. Retry đồng bộ phải loại trùng. Mọi lượt tải đi chung một hàng đợi.
-6. Sự kiện chỉ xóa khỏi hàng đợi khi server đã ack.
-7. Safe mode và danh sách media bị cách ly phải tự hết hạn. Phân biệt "đang buffer" với "bị treo".
-8. Không ghi file heartbeat mỗi giây để tránh mòn flash. Không làm I/O hay giải mã ảnh trên main thread.
-9. Màn hình Setup phải có PIN. Viết test cho `sync` và `cache`, không chỉ cho scheduler.
+3. Trên Box, nhập `http://<IPv4 của máy tính>:8879`. Trên web, vào **Thiết bị → Ghép thiết bị** và nhập mã 6 số đang hiện trên Box.
 
----
+## Quy ước
 
-## 8. Quy ước làm việc
+- Chỉ có các nhánh `main`, `MinhHien`, `ChiThai`. Mỗi người làm trên nhánh của mình. Trước khi làm tiếp, cập nhật nhánh của mình từ `main`. Merge vào `main` qua PR. Không push thẳng `main`.
+- Code mới viết bằng Kotlin, đặt trong gói `vn.toantrung.led.*` theo bảng ở mục Cấu trúc.
+- Không commit keystore, `local.properties`, `.env` hay token.
+- Trước khi mở PR, chạy `.\gradlew.bat :app:testDebugUnitTest` và lệnh phải thành công.
 
-- Nhánh: chỉ có `main` và nhánh riêng của từng người: `MinhHien`, `ChiThai`. Mỗi người làm trên nhánh của mình, push lên, rồi mở PR vào `main`. Không push thẳng `main`. Trước khi làm tiếp, cập nhật nhánh của mình từ `main`.
-- Không commit keystore, `local.properties`, token hay URL nội bộ. Ký app bằng các biến môi trường `SUPERLED_KEYSTORE_*`.
-- Trước khi mở PR: `./gradlew lint testDebugUnitTest assembleDebug` phải chạy thành công.
+## Câu hỏi còn mở
 
-Lệnh dự kiến (sẽ cập nhật khi có project):
-
-```powershell
-.\gradlew.bat assembleDebug
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat lint
-.\gradlew.bat assembleRelease
-```
-
----
-
-## 9. Câu hỏi cần chốt
-
-Cột "SmartDisplay đã làm" để tham khảo, không bắt buộc làm theo.
-
-| # | Câu hỏi | SmartDisplay đã làm |
-|---|---|---|
-| Q1 | Box thật chạy Android bản mấy? Quyết định `minSdk` | `minSdk` 28 (Android 9), `targetSdk` 34 |
-| Q2 | Có cấp quyền Device Owner cho box không? | Không bắt buộc. Có `AdminReceiver`: nếu box là Device Owner thì bật kiosk (lock task, tắt màn hình khóa và thanh trạng thái) và cho reboot từ xa. Không có thì app vẫn chạy, chỉ thiếu hai tính năng đó |
-| Q3 | Xác thực thiết bị: Bearer token hay ký HMAC? | Ký HMAC hai chiều, khóa là `sha256(device_token)`. Đây chính là `token_hash` trong DB, nên lộ DB là giả được thiết bị (xem mục 7) |
-| Q4 | GIF, AVI, MOV có được server chuyển sang MP4 trước không? | Video (mp4, mov, m4v, mkv, webm, avi) đều được ffmpeg chuyển sang MP4 H.264/AAC, tối đa 1080p. Nếu server không có ffmpeg thì giữ nguyên file. **Không nhận GIF**, ảnh chỉ có jpg, png, webp |
+- README tổng thể đang ghi "Mã Java". Cần báo Trọng đổi thành Kotlin sau khi nhóm thống nhất.
+- Backend có thêm hỗ trợ `Range` cho tải file không?
+- Box thật có được cấp quyền Device Owner không? Quyền này cần để khóa kiosk và reboot từ xa.
