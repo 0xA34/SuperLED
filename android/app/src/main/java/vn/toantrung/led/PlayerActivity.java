@@ -1,9 +1,11 @@
 package vn.toantrung.led;
 
 import android.app.*;
+import android.content.SharedPreferences;
 import android.graphics.*;
 import android.net.Uri;
 import android.os.*;
+import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
 import androidx.media3.common.*;
@@ -11,18 +13,33 @@ import androidx.media3.exoplayer.*;
 import androidx.media3.ui.*;
 import java.util.*;
 import org.json.*;
+import vn.toantrung.led.ui.BoxStatus;
+import vn.toantrung.led.ui.PlaySource;
+import vn.toantrung.led.ui.PlayerScreens;
+import vn.toantrung.led.ui.SyncState;
 
-public class PlayerActivity extends Activity implements Link.Listener {
+/**
+ * Playback, proof-of-play and test patterns. Everything drawn over the video (server address,
+ * pairing code, idle screen, info panel) lives in Kotlin in {@code ui/PlayerScreens}; this
+ * activity only gathers a {@link BoxStatus} for it on every frame.
+ */
+public class PlayerActivity extends Activity implements Link.Listener, PlayerScreens.Actions {
   private final Handler handler = new Handler(Looper.getMainLooper());
   private FrameLayout root;
   private PlayerView surface;
-  private TextView message;
+  private PlayerScreens screens;
   private Pattern pattern;
   private LocalStore store;
   private Link link;
   private ExoPlayer player;
   private Rules.Selection selected = new Rules.Selection();
-  private String pairMessage = "Đang xin mã ghép…", key = "";
+  private String key = "", appVersion = "";
+  // Last pairing code from the server and when it arrived (elapsedRealtime).
+  private volatile String pairCode = "";
+  private volatile long pairCodeAt;
+  private JSONObject device;
+  private long deviceAt;
+  private int bootCount, pressedKey = -1;
   private long testUntil, lastTick, played;
   private JSONObject event;
   private boolean changing, visible;
@@ -42,100 +59,82 @@ public class PlayerActivity extends Activity implements Link.Listener {
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     getWindow().getDecorView().setSystemUiVisibility(5894);
     root = new FrameLayout(this);
+    root.setBackgroundColor(Color.BLACK);
     surface = new PlayerView(this);
     surface.setUseController(false);
     surface.setKeepContentOnPlayerReset(true);
     surface.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
     root.addView(surface);
-    message = new TextView(this);
-    message.setGravity(Gravity.CENTER);
-    message.setTextSize(27);
-    message.setTextColor(-1);
-    message.setBackgroundColor(0xff132238);
-    root.addView(message);
+    // Idle, pairing and info screens go above the video, the test pattern above them.
+    screens = new PlayerScreens(this, root, this);
+    screens.touch(surface);
     pattern = new Pattern();
     pattern.setVisibility(View.GONE);
     root.addView(pattern);
-    root.setOnLongClickListener(
-        v -> {
-          tools();
-          return true;
-        });
-    message.setOnLongClickListener(
-        v -> {
-          tools();
-          return true;
-        });
-    surface.setOnLongClickListener(
-        v -> {
-          tools();
-          return true;
-        });
     pattern.setOnClickListener(v -> stopTest());
     setContentView(root);
     store = new LocalStore(this);
     store.recover();
+    bootCount = Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, -1);
+    try {
+      appVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+    } catch (Exception ignored) {
+    }
     String url = getSharedPreferences("led", 0).getString("url", "");
-    if (url.isEmpty()) {
-      message.setText("LED Control Player");
-      setup();
-    } else connect(url);
+    if (url.isEmpty()) screens.showSetup("", false);
+    else connect(url);
   }
 
   private void setup() {
-    EditText input = new EditText(this);
-    input.setSingleLine();
-    input.setHint("https://led.congty.vn");
-    input.setText(getSharedPreferences("led", 0).getString("url", ""));
-    AlertDialog dialog =
-        new AlertDialog.Builder(this)
-            .setTitle("Địa chỉ máy chủ LED")
-            .setView(input)
-            .setNegativeButton("Đóng", null)
-            .setPositiveButton("Kết nối", null)
-            .create();
-    dialog.setOnShowListener(
-        d ->
-            dialog
-                .getButton(-1)
-                .setOnClickListener(
-                    v -> {
-                      String url = input.getText().toString().trim().replaceAll("/+$", "");
-                      try {
-                        java.net.URI uri = new java.net.URI(url);
-                        if (uri.getHost() == null
-                            || uri.getUserInfo() != null
-                            || uri.getQuery() != null
-                            || uri.getFragment() != null
-                            || !("https".equals(uri.getScheme())
-                                || "http".equals(uri.getScheme())
-                                    && getPackageName().endsWith(".pilot"))) throw new Exception();
-                      } catch (Exception e) {
-                        input.setError("Nhập URL HTTPS. Bản pilot cũng chấp nhận HTTP nội bộ.");
-                        return;
-                      }
-                      String old = getSharedPreferences("led", 0).getString("url", "");
-                      if (!url.equals(old) && !old.isEmpty()) {
-                        new AlertDialog.Builder(this)
-                            .setMessage(
-                                "Đổi máy chủ sẽ xóa lịch và ghép nối đang lưu trên Box này.")
-                            .setNegativeButton("Giữ lại", null)
-                            .setPositiveButton(
-                                "Đổi máy chủ",
-                                (a, b) -> {
-                                  if (link != null) link.close();
-                                  store.clear();
-                                  getSharedPreferences("led", 0).edit().clear().commit();
-                                  dialog.dismiss();
-                                  connect(url);
-                                })
-                            .show();
-                      } else {
-                        dialog.dismiss();
-                        connect(url);
-                      }
-                    }));
-    dialog.show();
+    String url = getSharedPreferences("led", 0).getString("url", "");
+    screens.showSetup(url, !url.isEmpty());
+  }
+
+  @Override
+  public void openTools() {
+    tools();
+  }
+
+  @Override
+  public void submitServer(String raw) {
+    String url = raw.trim().replaceAll("/+$", "");
+    if (!validUrl(url)) {
+      screens.setupError(getString(R.string.setup_invalid));
+      return;
+    }
+    String old = getSharedPreferences("led", 0).getString("url", "");
+    if (!url.equals(old) && !old.isEmpty()) {
+      new AlertDialog.Builder(this)
+          .setMessage(R.string.setup_change_warning)
+          .setNegativeButton(R.string.setup_keep, null)
+          .setPositiveButton(
+              R.string.setup_change,
+              (a, b) -> {
+                if (link != null) link.close();
+                store.clear();
+                getSharedPreferences("led", 0).edit().clear().commit();
+                screens.hideSetup();
+                connect(url);
+              })
+          .show();
+    } else {
+      screens.hideSetup();
+      connect(url);
+    }
+  }
+
+  private boolean validUrl(String url) {
+    try {
+      java.net.URI uri = new java.net.URI(url);
+      return uri.getHost() != null
+          && uri.getUserInfo() == null
+          && uri.getQuery() == null
+          && uri.getFragment() == null
+          && ("https".equals(uri.getScheme())
+              || "http".equals(uri.getScheme()) && getPackageName().endsWith(".pilot"));
+    } catch (Exception e) {
+      return false;
+    }
   }
 
   private void connect(String url) {
@@ -143,6 +142,9 @@ public class PlayerActivity extends Activity implements Link.Listener {
     getSharedPreferences("led", 0).edit().putString("url", url).commit();
     link = new Link(this, store, url, this);
     key = "";
+    pairCode = "";
+    pairCodeAt = 0;
+    device = null;
     link.start();
     changed();
   }
@@ -154,8 +156,13 @@ public class PlayerActivity extends Activity implements Link.Listener {
         });
   }
 
+  /** Link sends "code\nname · IP · SDK"; only the code is kept, the screen shows the rest itself. */
   public void pairing(String text) {
-    pairMessage = text;
+    String code = text == null ? "" : text.split("\n", 2)[0].trim();
+    if (!code.equals(pairCode)) {
+      pairCode = code;
+      pairCodeAt = SystemClock.elapsedRealtime();
+    }
     changed();
   }
 
@@ -168,6 +175,7 @@ public class PlayerActivity extends Activity implements Link.Listener {
               "Mẫu lục",
               "Mẫu lam",
               "Lưới, vòng tròn và bốn góc",
+              "Thông tin thiết bị",
               "Địa chỉ máy chủ",
               "Tiếp tục phát"
             },
@@ -175,20 +183,37 @@ public class PlayerActivity extends Activity implements Link.Listener {
               if (i < 4) {
                 finishEvent("interrupted");
                 if (player != null) player.pause();
+                screens.hideInfo();
                 testUntil = SystemClock.elapsedRealtime() + 60000;
                 pattern.mode = i;
                 pattern.setVisibility(View.VISIBLE);
                 pattern.invalidate();
-              } else if (i == 4) setup();
+              } else if (i == 4) screens.showInfo();
+              else if (i == 5) setup();
               else stopTest();
             })
         .show();
   }
 
   @Override
+  public boolean onKeyDown(int code, KeyEvent e) {
+    // Remember keys pressed outside the server screen, so the Enter that submits the address
+    // does not open the tools when it is released.
+    if (!screens.isSetupVisible()) pressedKey = code;
+    return super.onKeyDown(code, e);
+  }
+
+  @Override
   public boolean onKeyUp(int code, KeyEvent e) {
+    boolean ours = code == pressedKey;
+    pressedKey = -1;
+    if (!ours || screens.isSetupVisible()) return super.onKeyUp(code, e);
     if (testUntil > 0) {
       stopTest();
+      return true;
+    }
+    if (code == KeyEvent.KEYCODE_INFO) {
+      screens.toggleInfo();
       return true;
     }
     if (code == KeyEvent.KEYCODE_MENU
@@ -202,7 +227,7 @@ public class PlayerActivity extends Activity implements Link.Listener {
 
   public void onBackPressed() {
     if (testUntil > 0) stopTest();
-    else tools();
+    else if (!screens.onBack()) tools();
   }
 
   private void stopTest() {
@@ -319,6 +344,10 @@ public class PlayerActivity extends Activity implements Link.Listener {
     }
     track();
     boolean paired = !link.token.isEmpty();
+    if (paired && !pairCode.isEmpty()) {
+      pairCode = "";
+      pairCodeAt = 0;
+    }
     Rules.Selection next =
         paired
             ? Rules.choose(link.active, link.notice, link.box, link.now())
@@ -347,13 +376,92 @@ public class PlayerActivity extends Activity implements Link.Listener {
       } else player.stop();
       changing = false;
     }
-    if (selected.entries.isEmpty()) {
-      message.setText(paired ? "LED Control\nĐang chờ nội dung" : pairMessage);
-      message.setVisibility(View.VISIBLE);
-    } else {
-      message.setVisibility(View.GONE);
-      if (player.isPlaying()) begin();
+    screens.render(status(paired));
+    if (!selected.entries.isEmpty() && player.isPlaying()) begin();
+  }
+
+  /** Snapshot of Link and LocalStore for the screens. */
+  private BoxStatus status(boolean paired) {
+    BoxStatus s = new BoxStatus();
+    long elapsed = SystemClock.elapsedRealtime();
+    if (device == null || elapsed - deviceAt > 10000) {
+      device = link.meta(); // the same Name, IP, SDK and Size the admin sees when pairing
+      deviceAt = elapsed;
     }
+    s.server = link.base;
+    s.deviceName = device.optString("Name");
+    s.ip = device.optString("IP");
+    s.sdk = device.optString("SDK");
+    s.screenSize = device.optString("Size");
+    s.appVersion = appVersion;
+    s.paired = paired;
+    s.boxId = link.box;
+    s.pairingCode = pairCode;
+    s.pairingCodeAgeMs = pairCodeAt == 0 ? 0 : elapsed - pairCodeAt;
+    // One drop is normal (the server closes the pairing socket when a code expires); two in a row
+    // without a successful connection means the server cannot be reached.
+    s.serverUnreachable = link.wsFailures >= 2;
+    s.sync = SyncState.of(link.state);
+    s.syncError = link.error;
+    s.lastContactAgoMs = lastContact();
+    JSONObject active = link.active;
+    s.activeVersion = active == null ? null : active.optLong("Version");
+    s.receivedVersion = link.received;
+    s.planEmpty = planEmpty(active);
+    long now = link.now();
+    s.trustedNowMs = now == 0 ? null : now;
+    JSONObject config = active == null ? null : active.optJSONObject("Config");
+    if (config != null) s.zone = config.optString("Zone", BoxStatus.DEFAULT_ZONE);
+    int count = selected.entries.size();
+    if (count > 0) {
+      int i = Math.max(0, Math.min(count - 1, player.getCurrentMediaItemIndex()));
+      s.playingCount = count;
+      s.playingIndex = i + 1;
+      s.playingName = selected.entries.get(i).file.optString("Name");
+      if (!selected.notice.isEmpty()) {
+        s.source = PlaySource.NOTICE;
+        JSONObject n = link.notice;
+        s.noticeUntilMs = n == null ? 0 : n.optLong("until");
+      } else {
+        JSONObject slot = slotOf(selected.key, active);
+        if (slot == null) s.source = PlaySource.FALLBACK;
+        else {
+          s.source = slot.optString("Box").isEmpty() ? PlaySource.UNIT_SLOT : PlaySource.BOX_SLOT;
+          s.sourceName = slot.optString("Name");
+        }
+      }
+    }
+    s.freeBytes = store.cache.getUsableSpace();
+    return s;
+  }
+
+  /** Time since the last heartbeat the server answered (Link.clock), null if none since boot. */
+  private Long lastContact() {
+    SharedPreferences p = getSharedPreferences("led", 0);
+    long at = p.getLong("at", 0);
+    if (at == 0 || bootCount < 0 || p.getInt("boot", -2) != bootCount) return null;
+    long ago = SystemClock.elapsedRealtime() - at;
+    return ago < 0 ? null : ago;
+  }
+
+  private static boolean planEmpty(JSONObject manifest) {
+    JSONObject plan = manifest == null ? null : manifest.optJSONObject("Plan");
+    if (plan == null) return true;
+    JSONArray slots = plan.optJSONArray("Slots");
+    return (slots == null || slots.length() == 0) && plan.optString("Fallback").isEmpty();
+  }
+
+  /** The slot behind a selection key ("version/slotId/media..."), null for the fallback. */
+  private static JSONObject slotOf(String selectionKey, JSONObject manifest) {
+    String[] parts = selectionKey.split("/");
+    if (parts.length < 2 || "default".equals(parts[1]) || manifest == null) return null;
+    JSONObject plan = manifest.optJSONObject("Plan");
+    JSONArray slots = plan == null ? null : plan.optJSONArray("Slots");
+    for (int i = 0; slots != null && i < slots.length(); i++) {
+      JSONObject slot = slots.optJSONObject(i);
+      if (slot != null && parts[1].equals(slot.optString("ID"))) return slot;
+    }
+    return null;
   }
 
   @Override
