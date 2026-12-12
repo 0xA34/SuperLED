@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Theme tối, toàn màn hình, không ActionBar. Màu nhấn đỏ dùng cho ô nhập, nút, vòng xoay và hộp thoại -->
+    <style name="Theme.LedPlayer" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/led_black</item>
+        <item name="android:colorPrimary">@color/screen_background</item>
+        <item name="android:colorAccent">@color/brand_primary</item>
+        <item name="android:colorControlActivated">@color/brand_primary</item>
+        <item name="android:alertDialogTheme">@style/LedDialog</item>
+    </style>
+
+    <!-- Hộp thoại (menu công cụ, xác nhận đổi máy chủ) cùng tông nền thẻ với các màn hình -->
+    <style name="LedDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">@color/card_background</item>
+        <item name="android:colorAccent">@color/brand_primary</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+    </style>
+
+    <!-- Nút đỏ, chữ trắng -->
+    <style name="LedButton" parent="android:Widget.Material.Button.Colored">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minWidth">140dp</item>
+        <item name="android:minHeight">52dp</item>
+    </style>
+
+    <style name="LedButton.Secondary" parent="android:Widget.Material.Button.Borderless.Colored">
+        <item name="android:textSize">16sp</item>
+        <item name="android:minWidth">120dp</item>
+        <item name="android:minHeight">52dp</item>
+    </style>
+</resources>

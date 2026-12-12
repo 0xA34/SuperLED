@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="brand_name">TOÀN TRUNG</string>
+    <string name="brand_subtitle">LED CONTROL PLAYER</string>
+
+    <!-- Màn nhập địa chỉ máy chủ -->
+    <string name="setup_title">Kết nối máy chủ LED</string>
+    <string name="setup_description">Nhập địa chỉ máy chủ LED Control. Đổi sang máy chủ khác thì Box phải ghép lại.</string>
+    <string name="setup_hint" translatable="false">http://192.168.1.20:8879</string>
+    <string name="setup_examples">Ví dụ:\n• Cùng mạng LAN: http://192.168.1.20:8879\n• Máy ảo Android Studio: http://10.0.2.2:8879\n• Qua Internet: https://led.congty.vn</string>
+    <string name="setup_connect">Kết nối</string>
+    <string name="setup_cancel">Huỷ</string>
+    <string name="setup_invalid">Nhập URL HTTPS. Bản pilot cũng chấp nhận HTTP nội bộ.</string>
+    <string name="setup_change_warning">Đổi máy chủ sẽ xóa lịch và ghép nối đang lưu trên Box này.</string>
+    <string name="setup_keep">Giữ lại</string>
+    <string name="setup_change">Đổi máy chủ</string>
+
+    <!-- Màn ghép thiết bị -->
+    <string name="pair_label">MÃ GHÉP THIẾT BỊ</string>
+    <string name="pair_placeholder" translatable="false">––– –––</string>
+    <string name="pair_valid_for">Mã còn hiệu lực %1$s</string>
+    <string name="pair_requesting">Đang xin mã ghép từ máy chủ…</string>
+    <string name="pair_waiting">Đang chờ quản trị viên xác nhận trên web…</string>
+    <string name="pair_expired">Mã đã hết hạn, đang lấy mã mới…</string>
+    <string name="pair_unreachable">Không kết nối được máy chủ %1$s. Đang thử lại…</string>
+    <string name="pair_steps_title">Cách ghép Box</string>
+    <string name="pair_steps">1. Mở trang quản trị → Thiết bị → Ghép thiết bị\n2. Nhập mã 6 số đang hiện trên màn hình\n3. Đối chiếu tên, IP, SDK bên dưới rồi xác nhận</string>
+    <string name="pair_check_title">Thông tin để đối chiếu</string>
+    <string name="pair_tools_hint">Nhấn giữ màn hình hoặc OK/Menu trên remote để đổi máy chủ</string>
+
+    <!-- Nhãn dùng chung cho màn ghép và bảng thông tin -->
+    <string name="label_device">Tên thiết bị</string>
+    <string name="label_ip">Địa chỉ IP</string>
+    <string name="label_sdk">Android SDK</string>
+    <string name="label_screen">Màn hình</string>
+    <string name="label_server">Máy chủ</string>
+    <string name="label_box_id">Mã Box</string>
+    <string name="label_connection">Kết nối</string>
+    <string name="label_sync">Đồng bộ</string>
+    <string name="label_schedule">Lịch</string>
+    <string name="label_playing">Đang phát</string>
+    <string name="label_server_time">Giờ máy chủ</string>
+    <string name="label_storage">Bộ nhớ trống</string>
+    <string name="label_app">Phiên bản app</string>
+
+    <!-- Màn chờ: lý do chưa phát gì -->
+    <string name="idle_no_clock_title">Đang đồng bộ giờ với máy chủ…</string>
+    <string name="idle_no_clock_detail">Box cần giờ của máy chủ trước khi phát theo lịch. Kiểm tra mạng nếu thông báo này kéo dài.</string>
+    <string name="idle_loading_title">Đang tải lịch phát…</string>
+    <string name="idle_loading_detail">Box đang lấy lịch mới nhất từ máy chủ.</string>
+    <string name="idle_downloading_title">Đang tải nội dung…</string>
+    <string name="idle_downloading_detail">Nội dung sẽ được phát ngay khi tải đủ và kiểm tra xong.</string>
+    <string name="idle_window_title">Chờ tới khung giờ tải</string>
+    <string name="idle_window_detail">Máy chủ chỉ cho tải nội dung trong khung giờ đã cài đặt. Box sẽ tự tải tiếp khi tới giờ.</string>
+    <string name="idle_error_title">Chưa tải được lịch phát</string>
+    <string name="idle_error_detail">%1$s. Box sẽ tự thử lại.</string>
+    <string name="idle_error_unknown">Lỗi không rõ</string>
+    <string name="idle_no_schedule_title">Chưa có lịch phát</string>
+    <string name="idle_no_schedule_detail">Trên trang quản trị: Lịch phát → thêm playlist và khung giờ → Lưu bản nháp → Xem lại và phát hành.</string>
+    <string name="idle_empty_schedule_title">Lịch phát đang trống</string>
+    <string name="idle_empty_schedule_detail">Lịch mới nhất (v%1$d) không có khung giờ nào cho Box này và không có nội dung mặc định. Trên trang quản trị: Lịch phát → thêm khung giờ cho Box → phát hành lại.</string>
+    <string name="idle_nothing_now_title">Không có nội dung vào lúc này</string>
+    <string name="idle_nothing_now_detail">Giờ này không có khung giờ nào và chưa chọn nội dung mặc định để lấp giờ trống.</string>
+    <string name="idle_hint">Chạm màn hình để xem thông tin · nhấn giữ để mở công cụ</string>
+
+    <!-- Trạng thái kết nối -->
+    <string name="status_online">Đã kết nối máy chủ · báo về %1$s</string>
+    <string name="status_offline">Mất kết nối máy chủ · lần cuối %1$s · vẫn phát nội dung đã lưu</string>
+    <string name="status_never">Chưa liên lạc được máy chủ</string>
+    <string name="status_version">Lịch v%1$d</string>
+    <string name="ago_now">vừa xong</string>
+    <string name="ago_seconds">%1$d giây trước</string>
+    <string name="ago_minutes">%1$d phút trước</string>
+    <string name="ago_hours">%1$d giờ trước</string>
+    <string name="ago_days">%1$d ngày trước</string>
+
+    <!-- Bảng thông tin (chạm màn hình để hiện) -->
+    <string name="info_title">THÔNG TIN THIẾT BỊ</string>
+    <string name="info_hint">Chạm để ẩn · tự ẩn sau 15 giây · nhấn giữ để mở công cụ</string>
+    <string name="info_device">%1$s · SDK %2$s · IP %3$s · %4$s</string>
+    <string name="info_not_paired">Chưa ghép</string>
+    <string name="info_online">Online · báo về %1$s</string>
+    <string name="info_offline">Offline · lần cuối %1$s</string>
+    <string name="info_never">Chưa liên lạc được</string>
+    <string name="sync_waiting">Đang chờ đồng bộ</string>
+    <string name="sync_downloading">Đang tải nội dung</string>
+    <string name="sync_window">Ngoài khung giờ tải</string>
+    <string name="sync_error">Lỗi: %1$s</string>
+    <string name="sync_ready">Đã cập nhật</string>
+    <string name="info_schedule_active">Đang chạy v%1$d</string>
+    <string name="info_schedule_both">Đang chạy v%1$d · máy chủ giao v%2$d</string>
+    <string name="info_schedule_none">Chưa phát hành lịch nào</string>
+    <string name="info_schedule_incoming">Chưa có · đang nhận v%1$d</string>
+    <string name="info_playing">%1$s (mục %2$d/%3$d) · %4$s</string>
+    <string name="info_idle">Không phát, đang ở màn chờ</string>
+    <string name="source_notice">thông báo ưu tiên đến %1$s</string>
+    <string name="source_box">lịch riêng “%1$s”</string>
+    <string name="source_unit">lịch đơn vị “%1$s”</string>
+    <string name="source_fallback">nội dung mặc định</string>
+    <string name="info_time">%1$s (%2$s)</string>
+    <string name="info_no_time">Chưa có giờ tin cậy</string>
+</resources>

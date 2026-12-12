@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="led_black">#FF000000</color>
+    <!-- Màu nhận diện: đỏ trên nền xanh đêm, dễ đọc từ xa trên màn LED -->
+    <color name="brand_primary">#FFE53935</color>
+    <color name="screen_background">#FF0D1B2A</color>
+    <color name="card_background">#FF1B263B</color>
+    <color name="info_panel_background">#F51B263B</color>
+    <color name="text_primary">#FFFFFFFF</color>
+    <color name="text_secondary">#FFB0BEC5</color>
+    <color name="status_ok">#FF66BB6A</color>
+    <color name="status_warn">#FFFFB74D</color>
+    <color name="status_error">#FFFF8A80</color>
+</resources>

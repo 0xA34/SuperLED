@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chấm trạng thái kết nối, màu được đặt lại bằng code (xanh: online, cam: mất kết nối) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/status_warn" />
+    <size
+        android:width="10dp"
+        android:height="10dp" />
+</shape>
