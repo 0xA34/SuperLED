@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Banner 320×180dp cho màn hình chính Android TV (danh mục LEANBACK_LAUNCHER) -->
+<!-- Banner 320×180dp cho màn hình chính Android TV (danh mục LEANBACK_LAUNCHER).
+     Android TV bắt buộc banner 320×180dp, nên vượt mức 200×200 mà lint VectorRaster đặt cho icon.
+     Launcher chỉ vẽ banner này rồi giữ lại ảnh, không vẽ lại liên tục như icon trong app,
+     nên giữ dạng vector (nét ở mọi mật độ, nhẹ hơn PNG) và bỏ qua cảnh báo. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster"
     android:width="320dp"
     android:height="180dp"
     android:viewportWidth="320"

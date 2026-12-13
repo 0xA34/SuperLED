@@ -8,7 +8,9 @@ import android.os.*;
 import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
+import androidx.annotation.OptIn;
 import androidx.media3.common.*;
+import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.*;
 import androidx.media3.ui.*;
 import java.util.*;
@@ -53,6 +55,8 @@ public class PlayerActivity extends Activity implements Link.Listener, PlayerScr
         }
       };
 
+  // setKeepContentOnPlayerReset and RESIZE_MODE_FIT are Media3 @UnstableApi.
+  @OptIn(markerClass = UnstableApi.class)
   @Override
   public void onCreate(Bundle state) {
     super.onCreate(state);
@@ -336,6 +340,8 @@ public class PlayerActivity extends Activity implements Link.Listener, PlayerScr
     played = 0;
   }
 
+  // MediaItem.Builder.setImageDurationMs is Media3 @UnstableApi.
+  @OptIn(markerClass = UnstableApi.class)
   private void evaluate() {
     if (!visible || link == null || player == null) return;
     if (testUntil > 0) {
