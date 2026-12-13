@@ -391,10 +391,10 @@ class PlayerScreens(
         val (unit, n) = ScreenRules.ago(ms)
         return when (unit) {
             AgoUnit.NOW -> str(R.string.ago_now)
-            AgoUnit.SECONDS -> str(R.string.ago_seconds, n)
-            AgoUnit.MINUTES -> str(R.string.ago_minutes, n)
-            AgoUnit.HOURS -> str(R.string.ago_hours, n)
-            AgoUnit.DAYS -> str(R.string.ago_days, n)
+            AgoUnit.SECONDS -> plural(R.plurals.ago_seconds, n)
+            AgoUnit.MINUTES -> plural(R.plurals.ago_minutes, n)
+            AgoUnit.HOURS -> plural(R.plurals.ago_hours, n)
+            AgoUnit.DAYS -> plural(R.plurals.ago_days, n)
         }
     }
 
@@ -424,6 +424,9 @@ class PlayerScreens(
     }
 
     private fun str(id: Int, vararg args: Any): String = activity.getString(id, *args)
+
+    private fun plural(id: Int, n: Long): String =
+        activity.resources.getQuantityString(id, n.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), n)
 
     private fun color(id: Int): Int = activity.getColor(id)
 

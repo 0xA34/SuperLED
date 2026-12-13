@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- Chuỗi mặc định viết bằng tiếng Việt: tools:locale="vi" để lint áp đúng luật số nhiều (chỉ có "other"). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="vi">
     <string name="brand_name">TOÀN TRUNG</string>
     <string name="brand_subtitle">LED CONTROL PLAYER</string>
 
@@ -69,10 +70,18 @@
     <string name="status_never">Chưa liên lạc được máy chủ</string>
     <string name="status_version">Lịch v%1$d</string>
     <string name="ago_now">vừa xong</string>
-    <string name="ago_seconds">%1$d giây trước</string>
-    <string name="ago_minutes">%1$d phút trước</string>
-    <string name="ago_hours">%1$d giờ trước</string>
-    <string name="ago_days">%1$d ngày trước</string>
+    <plurals name="ago_seconds">
+        <item quantity="other">%1$d giây trước</item>
+    </plurals>
+    <plurals name="ago_minutes">
+        <item quantity="other">%1$d phút trước</item>
+    </plurals>
+    <plurals name="ago_hours">
+        <item quantity="other">%1$d giờ trước</item>
+    </plurals>
+    <plurals name="ago_days">
+        <item quantity="other">%1$d ngày trước</item>
+    </plurals>
 
     <!-- Bảng thông tin (chạm màn hình để hiện) -->
     <string name="info_title">THÔNG TIN THIẾT BỊ</string>
