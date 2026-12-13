@@ -15,17 +15,9 @@ import vn.toantrung.led.protocol.Manifest
 import vn.toantrung.led.protocol.ManifestSource
 import vn.toantrung.led.protocol.Notice
 import vn.toantrung.led.protocol.NoticeState
+import vn.toantrung.led.protocol.SyncStatus
 import vn.toantrung.led.protocol.TrustedClock
 import vn.toantrung.led.storage.BoxStore
-
-/** The `State` field of the heartbeat. The raw strings are the pilot's (`SyncState.of` reads them). */
-enum class SyncStatus(val wire: String) {
-    WAITING("waiting"),
-    DOWNLOADING("downloading"),
-    WINDOW("window"),
-    ERROR("error"),
-    READY("ready"),
-}
 
 /** Result of one [Syncer.run]. */
 sealed interface SyncResult {
@@ -80,11 +72,7 @@ class Syncer(
         }
         _received.value = m.version
 
-        val shown = notice.value
-        if (n == null && shown != null) {
-            store.noticeState(shown.id, NoticeState.ENDED)
-            setNotice(null)
-        }
+        if (n == null && notice.value != null) setNotice(null)
         // Keep what plays now and what is coming; everything else frees space before downloading.
         val keep = buildList {
             active.value?.let { addAll(it.files.values) }
@@ -136,12 +124,16 @@ class Syncer(
                 StoreResult.WrongSize -> failed("Sai kích thước ${f.name}")
                 StoreResult.WrongSha -> failed("Sai SHA-256 ${f.name}")
                 StoreResult.NoSpace -> failed("Thiếu dung lượng")
+                is StoreResult.DiskError -> failed("Lỗi ghi bộ nhớ: ${r.value.message}")
             }
             else -> failed(r)
         }
     }
 
+    /** Shows [n] (or nothing). The notice it replaces, withdrawn or superseded, is reported `ended`. */
     private fun setNotice(n: Notice?) {
+        val old = _notice.value
+        if (old != null && old.id != n?.id) store.noticeState(old.id, NoticeState.ENDED)
         store.setNotice(n)
         _notice.value = n
     }
@@ -161,7 +153,8 @@ class Syncer(
             is ApiResult.Ok -> error("not a failure")
         }
 
-    private fun failed(message: String): SyncResult {
+    /** Records a failure: status [SyncStatus.ERROR], [message] goes out with the next heartbeat. */
+    internal fun failed(message: String): SyncResult {
         _status.value = SyncStatus.ERROR
         _error.value = message
         return SyncResult.Failed(message)

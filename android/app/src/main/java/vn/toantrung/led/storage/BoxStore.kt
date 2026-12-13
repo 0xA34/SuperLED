@@ -18,7 +18,7 @@ import vn.toantrung.led.protocol.PlayLog
 import vn.toantrung.led.protocol.WireJson
 
 /**
- * The Box's SQLite database: active manifest, current notice, pending notice ack and the play log.
+ * The Box's SQLite database: active manifest, current notice, pending notice acks and the play log.
  *
  * Same file name and tables as the Java pilot (`LocalStore.java`), and the rows hold the same JSON
  * the server sends, so a Box updated from the pilot keeps its schedule and unsent plays.
@@ -63,18 +63,31 @@ class BoxStore(context: Context, private val json: Json = WireJson) :
     /** Stores the notice whose file is ready, or forgets it with null. */
     fun setNotice(n: Notice?) = write(NOTICE, Notice.serializer(), n)
 
-    // --- Notice ack: only the latest one matters, the server keeps the furthest state ---
+    // --- Notice acks: one per notice, the latest state of each ---
+    // The server stores whatever state it gets last (`UPDATE notices SET status`), so an `ended` for
+    // notice A must not be overwritten by a `received` for notice B before it is sent.
 
-    fun pendingAck(): NoticeAck? = read(ACK, NoticeAck.serializer())
+    /** Acks waiting for upload, oldest first. Includes the single `ack` row left by the Java pilot. */
+    fun pendingAcks(): List<NoticeAck> =
+        readableDatabase.rawQuery(
+            "SELECT v FROM state WHERE k=? OR substr(k,1,?)=? ORDER BY rowid",
+            arrayOf(ACK, ACK_PREFIX.length.toString(), ACK_PREFIX),
+        ).use {
+            buildList {
+                while (it.moveToNext()) runCatching { json.decodeFromString(NoticeAck.serializer(), it.getString(0)) }.onSuccess(::add)
+            }
+        }
 
-    /** Forgets [sent] after the server accepted it, unless a newer ack replaced it meanwhile. */
+    /** Forgets [sent] after the server accepted it, unless a newer state of that notice replaced it meanwhile. */
     @Synchronized
     fun ackSent(sent: NoticeAck) {
-        if (pendingAck() == sent) write(ACK, NoticeAck.serializer(), null)
+        for (key in listOf(ACK_PREFIX + sent.id, ACK)) {
+            if (read(key, NoticeAck.serializer()) == sent) write(key, NoticeAck.serializer(), null)
+        }
     }
 
     override fun noticeState(noticeId: String, state: NoticeState) {
-        if (noticeId.isNotEmpty()) write(ACK, NoticeAck.serializer(), NoticeAck(noticeId, state))
+        if (noticeId.isNotEmpty()) write(ACK_PREFIX + noticeId, NoticeAck.serializer(), NoticeAck(noticeId, state))
     }
 
     // --- Play log ---
@@ -87,18 +100,25 @@ class BoxStore(context: Context, private val json: Json = WireJson) :
         val body = readableDatabase.rawQuery("SELECT body FROM play WHERE id=? AND open=1", arrayOf(id)).use {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: return
-        val event = json.decodeFromString(PlayEvent.serializer(), body)
+        val event = decodePlay(id, body) ?: return
         putPlay(event.copy(played = playedMs, outcome = outcome), open = false)
     }
 
     /** Called once at start-up: plays left open by a power cut are sent as `unknown`. */
     fun recover() = writableDatabase.execSQL("UPDATE play SET open=0 WHERE open=1")
 
-    /** Closed plays waiting for upload, oldest first. */
+    /** Closed plays waiting for upload, oldest first. A row that no longer parses is deleted, not sent. */
+    @Synchronized
     fun pendingPlays(limit: Int = MAX_EVENT_BATCH): List<PlayEvent> =
-        readableDatabase.rawQuery("SELECT body FROM play WHERE open=0 ORDER BY rowid LIMIT ?", arrayOf(limit.toString())).use {
-            buildList { while (it.moveToNext()) add(json.decodeFromString(PlayEvent.serializer(), it.getString(0))) }
+        readableDatabase.rawQuery("SELECT id,body FROM play WHERE open=0 ORDER BY rowid LIMIT ?", arrayOf(limit.toString())).use {
+            buildList { while (it.moveToNext()) decodePlay(it.getString(0), it.getString(1))?.let(::add) }
         }
+
+    /** The event in [body], or null after deleting row [id] if it is corrupt (it would block every upload). */
+    private fun decodePlay(id: String, body: String): PlayEvent? =
+        runCatching { json.decodeFromString(PlayEvent.serializer(), body) }
+            .onFailure { writableDatabase.delete("play", "id=?", arrayOf(id)) }
+            .getOrNull()
 
     /** Deletes plays only after `POST /api/box/events` returned 200. */
     @Synchronized
@@ -148,6 +168,8 @@ class BoxStore(context: Context, private val json: Json = WireJson) :
         const val DB_NAME = "led-control.db"
         private const val ACTIVE = "active"
         private const val NOTICE = "notice"
+        /** The pilot's single ack row, read and cleared but no longer written. */
         private const val ACK = "ack"
+        private const val ACK_PREFIX = "ack:"
     }
 }
