@@ -1,0 +1,150 @@
+package vn.toantrung.led.sync
+
+import kotlin.math.min
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import vn.toantrung.led.cache.MediaCache
+import vn.toantrung.led.network.ApiResult
+import vn.toantrung.led.network.DeviceApi
+import vn.toantrung.led.network.PushChannel
+import vn.toantrung.led.network.SocketEnd
+import vn.toantrung.led.protocol.Beat
+import vn.toantrung.led.protocol.MAX_EVENT_BATCH
+import vn.toantrung.led.storage.BoxStore
+import vn.toantrung.led.storage.Credentials
+
+/**
+ * Everything a paired Box does with the server, `Link.java` of the pilot. Three loops:
+ * - control: heartbeat every 15 s (sets [ServerClock]), then uploads plays and the notice ack;
+ * - sync: [Syncer.run] every 15 s, sooner after a push, with backoff after a failure;
+ * - push: the WebSocket, reconnected with backoff.
+ *
+ * The sync loop runs apart so a long download never delays the heartbeat (Offline after ~33 s).
+ * A 401 anywhere stops all three, wipes the token, the database and the media, then calls
+ * [onRevoked] so the UI can go back to pairing.
+ */
+class BoxSync(
+    private val api: DeviceApi,
+    private val push: PushChannel,
+    private val syncer: Syncer,
+    private val store: BoxStore,
+    private val cache: MediaCache,
+    private val clock: ServerClock,
+    private val credentials: Credentials,
+    private val playing: () -> String,
+    private val onRevoked: () -> Unit,
+) {
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+
+    /** Runs until the Box is revoked or the caller cancels. Call from `Dispatchers.IO`. */
+    suspend fun run() = coroutineScope {
+        val revoked = CompletableDeferred<Unit>()
+        val loops = listOf(
+            launch { controlLoop(revoked) },
+            launch { syncLoop(revoked) },
+            launch { pushLoop(revoked) },
+        )
+        revoked.await()
+        loops.forEach { it.cancelAndJoin() }
+        credentials.forgetPairing()
+        store.clear()
+        cache.clean(emptyList())
+        syncer.reset()
+        onRevoked()
+    }
+
+    private suspend fun controlLoop(revoked: CompletableDeferred<Unit>) {
+        while (true) {
+            if (!tick()) {
+                revoked.complete(Unit)
+                return
+            }
+            delay(BEAT_MS)
+        }
+    }
+
+    /** One heartbeat, then pending plays and the notice ack. False when revoked. */
+    internal suspend fun tick(): Boolean {
+        val beat = Beat(
+            active = syncer.active.value?.version ?: 0,
+            received = syncer.received.value,
+            free = cache.free(),
+            playing = playing(),
+            state = syncer.status.value.wire,
+            error = syncer.error.value,
+        )
+        when (val r = api.beat(beat)) {
+            is ApiResult.Ok -> clock.sync(r.value.now)
+            is ApiResult.Revoked -> return false
+            else -> return true // offline: keep playing what is on disk, try again next beat
+        }
+        while (true) {
+            val batch = store.pendingPlays()
+            if (batch.isEmpty()) break
+            when (api.sendEvents(batch)) {
+                is ApiResult.Ok -> store.confirm(batch)
+                is ApiResult.Revoked -> return false
+                else -> return true
+            }
+            if (batch.size < MAX_EVENT_BATCH) break
+        }
+        val ack = store.pendingAck() ?: return true
+        return when (api.ackNotice(ack)) {
+            is ApiResult.Ok -> {
+                store.ackSent(ack)
+                true
+            }
+            is ApiResult.Revoked -> false
+            else -> true
+        }
+    }
+
+    private suspend fun syncLoop(revoked: CompletableDeferred<Unit>) {
+        var failures = 0
+        while (true) {
+            val wait = when (syncer.run()) {
+                SyncResult.Revoked -> {
+                    revoked.complete(Unit)
+                    return
+                }
+                is SyncResult.Failed -> {
+                    failures = min(failures + 1, MAX_SHIFT)
+                    SYNC_RETRY_MS shl failures
+                }
+                else -> {
+                    failures = 0
+                    SYNC_MS
+                }
+            }
+            withTimeoutOrNull(wait) { wake.receive() }
+        }
+    }
+
+    private suspend fun pushLoop(revoked: CompletableDeferred<Unit>) {
+        var failures = 0
+        while (true) {
+            val end = push.listen { wake.trySend(Unit) }
+            if (end is SocketEnd.Revoked) {
+                revoked.complete(Unit)
+                return
+            }
+            failures = if ((end as SocketEnd.Closed).opened) 1 else min(failures + 1, MAX_SHIFT)
+            delay(SOCKET_RETRY_MS shl failures)
+        }
+    }
+
+    companion object {
+        const val BEAT_MS = 15_000L
+        const val SYNC_MS = 15_000L
+
+        /** Backoff doubles from these up to 32 times the base, as in the pilot (2–32 s and 4–64 s). */
+        const val SYNC_RETRY_MS = 1_000L
+        const val SOCKET_RETRY_MS = 2_000L
+        private const val MAX_SHIFT = 5
+    }
+}

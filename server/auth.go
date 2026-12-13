@@ -165,9 +165,20 @@ func login(w http.ResponseWriter, r *http.Request) error {
 		return unauth()
 	}
 	sid := id()
-	exp := time.Now().Add(7 * 24 * time.Hour)
-	_, e = db.Exec("INSERT INTO sessions VALUES($1,$2,$3)", sid, uid, exp)
+	exp := time.Now().Add(3 * time.Hour)
+	// One session per account: a new login ends every other session of the same user.
+	tx, e := db.Begin()
 	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	if _, e = tx.Exec("DELETE FROM sessions WHERE owner_id=$1", uid); e != nil {
+		return e
+	}
+	if _, e = tx.Exec("INSERT INTO sessions VALUES($1,$2,$3)", sid, uid, exp); e != nil {
+		return e
+	}
+	if e = tx.Commit(); e != nil {
 		return e
 	}
 	audit(p.Login, unit, "login", "")

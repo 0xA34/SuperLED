@@ -142,4 +142,30 @@ class BoxApiTest {
         assertTrue(withSlash.manifest() is ApiResult.Ok)
         assertEquals("/api/box/manifest", server.takeRequest().path)
     }
+
+    @Test
+    fun fileStreamsBodyWithToken() = runTest {
+        server.enqueue(MockResponse().setBody("video-bytes"))
+        val r = api.file("f1") { it.readBytes().decodeToString() }
+        assertEquals("video-bytes", (r as ApiResult.Ok).value)
+        val req = server.takeRequest()
+        assertEquals("/api/box/file/f1", req.path)
+        assertEquals("Bearer tok-1", req.getHeader("Authorization"))
+    }
+
+    @Test
+    fun fileOnRevokedTokenIsRevoked() = runTest {
+        server.enqueue(json(401, """{"error":"revoked"}"""))
+        var called = false
+        val r = api.file("f1") { called = true }
+        assertEquals(ApiResult.Revoked, r)
+        assertTrue(!called)
+    }
+
+    @Test
+    fun fileCutMidStreamIsNetworkError() = runTest {
+        server.enqueue(MockResponse().setBody("x".repeat(100_000)).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY))
+        val r = api.file("f1") { it.readBytes() }
+        assertTrue(r is ApiResult.Network)
+    }
 }
