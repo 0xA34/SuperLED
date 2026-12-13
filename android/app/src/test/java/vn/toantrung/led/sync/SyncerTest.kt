@@ -176,7 +176,7 @@ class SyncerTest {
 
         assertEquals(n, s.notice.value)
         assertEquals(n, store.notice())
-        assertEquals(NoticeAck("n1", NoticeState.RECEIVED), store.pendingAck())
+        assertEquals(listOf(NoticeAck("n1", NoticeState.RECEIVED)), store.pendingAcks())
         assertTrue(cache.fileFor(n.file) != null)
     }
 
@@ -191,7 +191,26 @@ class SyncerTest {
 
         assertNull(s.notice.value)
         assertNull(store.notice())
-        assertEquals(NoticeAck("n1", NoticeState.ENDED), store.pendingAck())
+        assertEquals(listOf(NoticeAck("n1", NoticeState.ENDED)), store.pendingAcks())
+    }
+
+    @Test
+    fun replacedNoticeIsEndedAndTheNewOneReceived() = runTest {
+        val a = Notice("a", until = at(13), file = api.serve("af", "notice a".toByteArray()))
+        val b = Notice("b", until = at(14), file = api.serve("bf", "notice b".toByteArray()))
+        api.notice = ApiResult.Ok(a)
+        val s = syncer()
+        s.run()
+        store.ackSent(store.pendingAcks().single())
+        api.notice = ApiResult.Ok(b)
+
+        s.run()
+
+        assertEquals(b, s.notice.value)
+        assertEquals(
+            listOf(NoticeAck("b", NoticeState.RECEIVED), NoticeAck("a", NoticeState.ENDED)),
+            store.pendingAcks(),
+        )
     }
 
     @Test

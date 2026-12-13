@@ -74,7 +74,7 @@ class BoxSync(
         }
     }
 
-    /** One heartbeat, then pending plays and the notice ack. False when revoked. */
+    /** One heartbeat, then pending plays and notice acks. False when revoked. */
     internal suspend fun tick(): Boolean {
         val sentFault = fault
         val beat = Beat(
@@ -103,15 +103,14 @@ class BoxSync(
             }
             if (batch.size < MAX_EVENT_BATCH) break
         }
-        val ack = store.pendingAck() ?: return true
-        return when (api.ackNotice(ack)) {
-            is ApiResult.Ok -> {
-                store.ackSent(ack)
-                true
+        for (ack in store.pendingAcks()) {
+            when (api.ackNotice(ack)) {
+                is ApiResult.Ok -> store.ackSent(ack)
+                is ApiResult.Revoked -> return false
+                else -> return true
             }
-            is ApiResult.Revoked -> false
-            else -> true
         }
+        return true
     }
 
     private suspend fun syncLoop(revoked: CompletableDeferred<Unit>) {

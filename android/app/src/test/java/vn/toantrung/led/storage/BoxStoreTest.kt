@@ -101,12 +101,28 @@ class BoxStoreTest {
     @Test
     fun ackKeepsLatestAndClearsOnlyWhenUnchanged() {
         store.noticeState("n1", NoticeState.RECEIVED)
-        val sent = store.pendingAck()!!
+        val sent = store.pendingAcks().single()
         store.noticeState("n1", NoticeState.PLAYING)
         store.ackSent(sent)
-        assertEquals(NoticeAck("n1", NoticeState.PLAYING), store.pendingAck())
-        store.ackSent(store.pendingAck()!!)
-        assertNull(store.pendingAck())
+        assertEquals(listOf(NoticeAck("n1", NoticeState.PLAYING)), store.pendingAcks())
+        store.ackSent(store.pendingAcks().single())
+        assertTrue(store.pendingAcks().isEmpty())
+    }
+
+    @Test
+    fun acksOfTwoNoticesDoNotOverwriteEachOther() {
+        store.noticeState("a", NoticeState.ENDED)
+        store.noticeState("b", NoticeState.RECEIVED)
+        assertEquals(listOf(NoticeAck("a", NoticeState.ENDED), NoticeAck("b", NoticeState.RECEIVED)), store.pendingAcks())
+    }
+
+    @Test
+    fun pilotAckRowIsSentAndCleared() {
+        store.writableDatabase.execSQL("INSERT INTO state(k,v) VALUES('ack','{\"ID\":\"n0\",\"State\":\"playing\"}')")
+        val ack = store.pendingAcks().single()
+        assertEquals(NoticeAck("n0", NoticeState.PLAYING), ack)
+        store.ackSent(ack)
+        assertTrue(store.pendingAcks().isEmpty())
     }
 
     @Test

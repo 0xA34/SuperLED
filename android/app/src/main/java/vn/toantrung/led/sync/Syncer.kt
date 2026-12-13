@@ -80,11 +80,7 @@ class Syncer(
         }
         _received.value = m.version
 
-        val shown = notice.value
-        if (n == null && shown != null) {
-            store.noticeState(shown.id, NoticeState.ENDED)
-            setNotice(null)
-        }
+        if (n == null && notice.value != null) setNotice(null)
         // Keep what plays now and what is coming; everything else frees space before downloading.
         val keep = buildList {
             active.value?.let { addAll(it.files.values) }
@@ -141,7 +137,10 @@ class Syncer(
         }
     }
 
+    /** Shows [n] (or nothing). The notice it replaces, withdrawn or superseded, is reported `ended`. */
     private fun setNotice(n: Notice?) {
+        val old = _notice.value
+        if (old != null && old.id != n?.id) store.noticeState(old.id, NoticeState.ENDED)
         store.setNotice(n)
         _notice.value = n
     }

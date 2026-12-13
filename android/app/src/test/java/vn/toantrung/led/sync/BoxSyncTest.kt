@@ -135,7 +135,18 @@ class BoxSyncTest {
         boxSync().tick()
 
         assertEquals(listOf(NoticeAck("n1", NoticeState.PLAYING)), api.acks)
-        assertNull(store.pendingAck())
+        assertTrue(store.pendingAcks().isEmpty())
+    }
+
+    @Test
+    fun acksOfEveryNoticeAreSent() = runTest {
+        store.noticeState("a", NoticeState.ENDED)
+        store.noticeState("b", NoticeState.RECEIVED)
+
+        boxSync().tick()
+
+        assertEquals(listOf(NoticeAck("a", NoticeState.ENDED), NoticeAck("b", NoticeState.RECEIVED)), api.acks)
+        assertTrue(store.pendingAcks().isEmpty())
     }
 
     @Test
