@@ -41,3 +41,29 @@ interface PlayLog {
     /** Reports what the Box did with a notice. */
     fun noticeState(noticeId: String, state: NoticeState)
 }
+
+/** Sync state, also the `State` field of the heartbeat. The raw strings are the pilot's. */
+enum class SyncStatus(val wire: String) {
+    WAITING("waiting"),
+    DOWNLOADING("downloading"),
+    WINDOW("window"),
+    ERROR("error"),
+    READY("ready"),
+}
+
+/** How the Box stands with the server, for the status screens. */
+interface SyncInfo {
+    /** Newest version the server has published for this Box; compare with [ManifestSource.active]. */
+    val received: StateFlow<Long>
+
+    val status: StateFlow<SyncStatus>
+
+    /** Last sync failure in words, "" after a good pass. */
+    val error: StateFlow<String>
+
+    /**
+     * Server time (epoch ms) of the last heartbeat the server answered, null until the first one
+     * after start-up. "Last contact x ago" is `TrustedClock.nowMs() - lastContactMs`.
+     */
+    val lastContactMs: StateFlow<Long?>
+}

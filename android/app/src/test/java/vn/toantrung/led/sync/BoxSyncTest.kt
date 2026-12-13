@@ -150,6 +150,17 @@ class BoxSyncTest {
     }
 
     @Test
+    fun lastContactIsTheServerTimeOfTheLastAnsweredBeat() = runTest {
+        val sync = boxSync()
+        assertNull(sync.lastContactMs.value)
+        api.beatReply = ApiResult.Ok(BeatReply(1_700_000_000_000))
+        sync.tick()
+        api.beatReply = ApiResult.Network(IOException("refused"))
+        sync.tick()
+        assertEquals(1_700_000_000_000, sync.lastContactMs.value)
+    }
+
+    @Test
     fun errorInTheHeartbeatLoopIsReportedAndTheLoopGoesOn() = runTest {
         var calls = 0
         backgroundScope.launch { boxSync(playing = { if (calls++ == 0) throw IllegalStateException("boom") else "" }).run() }

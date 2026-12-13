@@ -24,6 +24,7 @@ import vn.toantrung.led.protocol.Manifest
 import vn.toantrung.led.protocol.Notice
 import vn.toantrung.led.protocol.NoticeAck
 import vn.toantrung.led.protocol.NoticeState
+import vn.toantrung.led.protocol.SyncStatus
 import vn.toantrung.led.storage.BoxStore
 import vn.toantrung.led.protocol.Config as BoxConfig
 

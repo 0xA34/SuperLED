@@ -15,17 +15,9 @@ import vn.toantrung.led.protocol.Manifest
 import vn.toantrung.led.protocol.ManifestSource
 import vn.toantrung.led.protocol.Notice
 import vn.toantrung.led.protocol.NoticeState
+import vn.toantrung.led.protocol.SyncStatus
 import vn.toantrung.led.protocol.TrustedClock
 import vn.toantrung.led.storage.BoxStore
-
-/** The `State` field of the heartbeat. The raw strings are the pilot's (`SyncState.of` reads them). */
-enum class SyncStatus(val wire: String) {
-    WAITING("waiting"),
-    DOWNLOADING("downloading"),
-    WINDOW("window"),
-    ERROR("error"),
-    READY("ready"),
-}
 
 /** Result of one [Syncer.run]. */
 sealed interface SyncResult {
