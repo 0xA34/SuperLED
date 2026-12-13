@@ -132,6 +132,7 @@ class Syncer(
                 StoreResult.WrongSize -> failed("Sai kích thước ${f.name}")
                 StoreResult.WrongSha -> failed("Sai SHA-256 ${f.name}")
                 StoreResult.NoSpace -> failed("Thiếu dung lượng")
+                is StoreResult.DiskError -> failed("Lỗi ghi bộ nhớ: ${r.value.message}")
             }
             else -> failed(r)
         }

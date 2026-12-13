@@ -128,7 +128,8 @@ class BoxApi(
 
     /**
      * Streams `GET /api/box/file/{id}` into [consume]. The server has no Range support, so every
-     * call starts at byte 0. An [IOException] thrown by [consume] (stream cut) becomes [ApiResult.Network].
+     * call starts at byte 0. An [IOException] thrown by [consume] becomes [ApiResult.Network], so
+     * [consume] must report its own write errors (as `MediaCache.store` does with `DiskError`).
      */
     override suspend fun <T> file(id: String, consume: (InputStream) -> T): ApiResult<T> =
         withContext(Dispatchers.IO) {

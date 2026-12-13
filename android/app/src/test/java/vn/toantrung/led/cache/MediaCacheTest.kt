@@ -1,11 +1,14 @@
 package vn.toantrung.led.cache
 
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -33,6 +36,33 @@ class MediaCacheTest {
     }
 
     private fun noPart() = assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(MediaCache.PART) })
+
+    @Test
+    fun writeFailureIsDiskErrorNotNetwork() {
+        val e = entry("video")
+        File(dir, e.sha + MediaCache.PART).mkdir() // the .part file cannot be opened for writing
+        val r = cache.store(e, "video".byteInputStream())
+        assertTrue(r is StoreResult.DiskError)
+        assertNull(cache.fileFor(e))
+    }
+
+    @Test
+    fun streamCutIsThrownAsIOException() {
+        val e = entry("long video body")
+        val cut = object : InputStream() {
+            var n = 0
+            override fun read(): Int = if (n++ < 3) 'x'.code else throw IOException("connection reset")
+        }
+        assertThrows(IOException::class.java) { cache.store(e, cut) }
+        noPart()
+    }
+
+    @Test
+    fun reserveIsFivePercentOfTheVolumeAtMost500Mb() {
+        val r = MediaCache.reserveFor(File(dir, "not/created/yet"))
+        assertEquals(minOf(dir.totalSpace / 20, MediaCache.MAX_RESERVE_BYTES), r)
+        assertTrue(r > 0)
+    }
 
     @Test
     fun storesVerifiedFileUnderShaName() {
