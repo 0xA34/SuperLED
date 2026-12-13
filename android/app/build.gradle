@@ -7,7 +7,7 @@ android {
     namespace 'vn.toantrung.led'
     compileSdk 35
     buildToolsVersion '35.0.0'
-    defaultConfig { applicationId 'vn.toantrung.led'; minSdk 27; targetSdk 35; versionCode 100; versionName '1.0.0' }
+    defaultConfig { applicationId 'vn.toantrung.led'; minSdk 28; targetSdk 35; versionCode 100; versionName '1.0.0' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
     testOptions {
