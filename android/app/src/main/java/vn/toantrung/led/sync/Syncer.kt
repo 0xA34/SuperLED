@@ -161,7 +161,8 @@ class Syncer(
             is ApiResult.Ok -> error("not a failure")
         }
 
-    private fun failed(message: String): SyncResult {
+    /** Records a failure: status [SyncStatus.ERROR], [message] goes out with the next heartbeat. */
+    internal fun failed(message: String): SyncResult {
         _status.value = SyncStatus.ERROR
         _error.value = message
         return SyncResult.Failed(message)

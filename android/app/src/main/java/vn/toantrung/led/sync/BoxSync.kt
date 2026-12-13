@@ -1,5 +1,6 @@
 package vn.toantrung.led.sync
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.min
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
@@ -25,6 +26,8 @@ import vn.toantrung.led.storage.Credentials
  * - push: the WebSocket, reconnected with backoff.
  *
  * The sync loop runs apart so a long download never delays the heartbeat (Offline after ~33 s).
+ * An unexpected error (disk full, corrupt row) in one loop is reported in the heartbeat and that
+ * loop carries on; it never stops the other two.
  * A 401 anywhere stops all three, wipes the token, the database and the media, then calls
  * [onRevoked] so the UI can go back to pairing.
  */
@@ -40,6 +43,9 @@ class BoxSync(
     private val onRevoked: () -> Unit,
 ) {
     private val wake = Channel<Unit>(Channel.CONFLATED)
+
+    /** Unexpected error in the control or push loop, sent with the next heartbeat the server answers. */
+    @Volatile private var fault = ""
 
     /** Runs until the Box is revoked or the caller cancels. Call from `Dispatchers.IO`. */
     suspend fun run() = coroutineScope {
@@ -60,7 +66,7 @@ class BoxSync(
 
     private suspend fun controlLoop(revoked: CompletableDeferred<Unit>) {
         while (true) {
-            if (!tick()) {
+            if (!guarded(true, { fault = it }) { tick() }) {
                 revoked.complete(Unit)
                 return
             }
@@ -70,16 +76,20 @@ class BoxSync(
 
     /** One heartbeat, then pending plays and the notice ack. False when revoked. */
     internal suspend fun tick(): Boolean {
+        val sentFault = fault
         val beat = Beat(
             active = syncer.active.value?.version ?: 0,
             received = syncer.received.value,
             free = cache.free(),
             playing = playing(),
             state = syncer.status.value.wire,
-            error = syncer.error.value,
+            error = listOf(syncer.error.value, sentFault).filter { it.isNotEmpty() }.joinToString("; "),
         )
         when (val r = api.beat(beat)) {
-            is ApiResult.Ok -> clock.sync(r.value.now)
+            is ApiResult.Ok -> {
+                clock.sync(r.value.now)
+                if (fault == sentFault) fault = "" // delivered, unless a newer one came meanwhile
+            }
             is ApiResult.Revoked -> return false
             else -> return true // offline: keep playing what is on disk, try again next beat
         }
@@ -107,7 +117,7 @@ class BoxSync(
     private suspend fun syncLoop(revoked: CompletableDeferred<Unit>) {
         var failures = 0
         while (true) {
-            val wait = when (syncer.run()) {
+            val wait = when (guarded<SyncResult>(SyncResult.Failed(""), { syncer.failed(it) }) { syncer.run() }) {
                 SyncResult.Revoked -> {
                     revoked.complete(Unit)
                     return
@@ -128,7 +138,7 @@ class BoxSync(
     private suspend fun pushLoop(revoked: CompletableDeferred<Unit>) {
         var failures = 0
         while (true) {
-            val end = push.listen { wake.trySend(Unit) }
+            val end = guarded(SocketEnd.Closed(opened = false), { fault = it }) { push.listen { wake.trySend(Unit) } }
             if (end is SocketEnd.Revoked) {
                 revoked.complete(Unit)
                 return
@@ -137,6 +147,17 @@ class BoxSync(
             delay(SOCKET_RETRY_MS shl failures)
         }
     }
+
+    /** Runs [block]; an unexpected error is passed to [report] in words and [fallback] is returned. */
+    private suspend fun <T> guarded(fallback: T, report: (String) -> Unit, block: suspend () -> T): T =
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            report("Lỗi: ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
+            fallback
+        }
 
     companion object {
         const val BEAT_MS = 15_000L

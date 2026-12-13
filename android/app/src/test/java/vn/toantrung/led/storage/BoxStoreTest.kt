@@ -110,6 +110,16 @@ class BoxStoreTest {
     }
 
     @Test
+    fun corruptPlayRowIsDroppedInsteadOfBlockingUploads() {
+        store.open(play("p1")); store.close("p1", 1, Outcome.COMPLETE)
+        store.writableDatabase.execSQL("INSERT INTO play(id,body,open) VALUES('bad','not json',0)")
+        store.open(play("p2")); store.close("p2", 1, Outcome.COMPLETE)
+
+        assertEquals(listOf("p1", "p2"), store.pendingPlays().map { it.id })
+        assertEquals(listOf("p1", "p2"), store.pendingPlays().map { it.id })
+    }
+
+    @Test
     fun clearWipesStateAndPlays() {
         store.activate(manifest(1), ready())
         store.open(play("p1")); store.close("p1", 1, Outcome.COMPLETE)

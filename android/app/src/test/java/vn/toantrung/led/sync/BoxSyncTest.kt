@@ -77,8 +77,8 @@ class BoxSyncTest {
     @After
     fun tearDown() = store.close()
 
-    private fun boxSync(push: PushChannel = ScriptedPush()) =
-        BoxSync(api, push, Syncer(api, store, cache, clock), store, cache, clock, credentials, { "media-1" }, { revokedCalls++ })
+    private fun boxSync(push: PushChannel = ScriptedPush(), playing: () -> String = { "media-1" }) =
+        BoxSync(api, push, Syncer(api, store, cache, clock), store, cache, clock, credentials, playing, { revokedCalls++ })
 
     private fun play(i: Int) = PlayEvent("p$i", media = "m", version = 1, started = i.toLong(), played = 0, outcome = Outcome.UNKNOWN)
 
@@ -136,6 +136,33 @@ class BoxSyncTest {
 
         assertEquals(listOf(NoticeAck("n1", NoticeState.PLAYING)), api.acks)
         assertNull(store.pendingAck())
+    }
+
+    @Test
+    fun errorInTheHeartbeatLoopIsReportedAndTheLoopGoesOn() = runTest {
+        var calls = 0
+        backgroundScope.launch { boxSync(playing = { if (calls++ == 0) throw IllegalStateException("boom") else "" }).run() }
+        runCurrent()
+        assertTrue(api.beats.isEmpty())
+
+        advanceTimeBy(BoxSync.BEAT_MS + 1)
+
+        assertEquals(1, api.beats.size)
+        assertTrue(api.beats.single().error, api.beats.single().error.contains("boom"))
+    }
+
+    @Test
+    fun errorInTheSyncLoopDoesNotStopTheHeartbeat() = runTest {
+        api.manifestError = IllegalStateException("disk full")
+        backgroundScope.launch { boxSync().run() }
+        runCurrent()
+
+        advanceTimeBy(2 * BoxSync.BEAT_MS + 1)
+
+        assertEquals(3, api.beats.size)
+        assertTrue(api.beats.last().error, api.beats.last().error.contains("disk full"))
+        assertEquals("error", api.beats.last().state)
+        assertTrue("the sync loop kept retrying", api.manifestCalls > 1)
     }
 
     @Test

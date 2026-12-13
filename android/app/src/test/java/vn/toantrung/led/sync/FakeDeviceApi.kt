@@ -21,6 +21,9 @@ class FakeDeviceApi : DeviceApi {
     var eventsReply: ApiResult<Unit> = ApiResult.Ok(Unit)
     var ackReply: ApiResult<Unit> = ApiResult.Ok(Unit)
 
+    /** Thrown by [manifest] instead of answering, to test unexpected errors. */
+    var manifestError: RuntimeException? = null
+
     /** Bytes served for each file id. A missing id answers 404. */
     val bodies = mutableMapOf<String, ByteArray>()
 
@@ -37,6 +40,7 @@ class FakeDeviceApi : DeviceApi {
 
     override suspend fun manifest(): ApiResult<Manifest> {
         manifestCalls++
+        manifestError?.let { throw it }
         return manifest
     }
 

@@ -87,18 +87,25 @@ class BoxStore(context: Context, private val json: Json = WireJson) :
         val body = readableDatabase.rawQuery("SELECT body FROM play WHERE id=? AND open=1", arrayOf(id)).use {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: return
-        val event = json.decodeFromString(PlayEvent.serializer(), body)
+        val event = decodePlay(id, body) ?: return
         putPlay(event.copy(played = playedMs, outcome = outcome), open = false)
     }
 
     /** Called once at start-up: plays left open by a power cut are sent as `unknown`. */
     fun recover() = writableDatabase.execSQL("UPDATE play SET open=0 WHERE open=1")
 
-    /** Closed plays waiting for upload, oldest first. */
+    /** Closed plays waiting for upload, oldest first. A row that no longer parses is deleted, not sent. */
+    @Synchronized
     fun pendingPlays(limit: Int = MAX_EVENT_BATCH): List<PlayEvent> =
-        readableDatabase.rawQuery("SELECT body FROM play WHERE open=0 ORDER BY rowid LIMIT ?", arrayOf(limit.toString())).use {
-            buildList { while (it.moveToNext()) add(json.decodeFromString(PlayEvent.serializer(), it.getString(0))) }
+        readableDatabase.rawQuery("SELECT id,body FROM play WHERE open=0 ORDER BY rowid LIMIT ?", arrayOf(limit.toString())).use {
+            buildList { while (it.moveToNext()) decodePlay(it.getString(0), it.getString(1))?.let(::add) }
         }
+
+    /** The event in [body], or null after deleting row [id] if it is corrupt (it would block every upload). */
+    private fun decodePlay(id: String, body: String): PlayEvent? =
+        runCatching { json.decodeFromString(PlayEvent.serializer(), body) }
+            .onFailure { writableDatabase.delete("play", "id=?", arrayOf(id)) }
+            .getOrNull()
 
     /** Deletes plays only after `POST /api/box/events` returned 200. */
     @Synchronized
