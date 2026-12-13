@@ -24,7 +24,7 @@ Web và Android gọi API của `server/`. Khi thử giao diện cùng máy ch�
    ```
 
 3. Khi lệnh báo máy chủ đã sẵn sàng, mở **http://localhost:8879**. Dùng tài khoản `admin`; mật khẩu khởi tạo nằm ở dòng `ADMIN_PASSWORD` trong file `.env` ngay cạnh script. Mỗi bộ cài mới tự sinh mật khẩu riêng. Có thể đổi mật khẩu tại **Quản trị → Tài khoản**. Biến này chỉ tạo tài khoản đầu tiên trên cơ sở dữ liệu trống.
-4. Cài `android/dist/LED-Player-pilot.apk` trên Android Box hoặc Android TV từ **Android 8.0**. Có thể chép APK qua USB rồi chọn mở hoặc dùng ADB trên thiết bị đã cho phép gỡ lỗi.
+4. Cài `android/dist/LED-Player-pilot.apk` trên Android Box hoặc Android TV từ **Android 8.1**. Có thể chép APK qua USB rồi chọn mở hoặc dùng ADB trên thiết bị đã cho phép gỡ lỗi.
 5. Trên máy Windows, chạy `ipconfig` để xem **IPv4** của card Wi-Fi/Ethernet. Mở Player trên Box và nhập địa chỉ của máy tính, ví dụ `http://192.168.1.20:8879`. Thay IP ví dụ bằng IP thực. Nếu Box không kết nối, thử mở địa chỉ ấy bằng trình duyệt trên điện thoại cùng Wi-Fi. Kiểm tra Docker Desktop, chế độ mạng Private, quyền qua tường lửa cho cổng đã chọn và khả năng hai thiết bị liên lạc với nhau.
 6. Trên Web chọn **Thiết bị → Ghép thiết bị**, nhập mã 6 số đang hiện trên Box, đối chiếu tên/IP/SDK rồi xác nhận. Mỗi mã có hiệu lực 5 phút và dùng cho một lần ghép.
 

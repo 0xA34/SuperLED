@@ -40,7 +40,7 @@ Các thông số này khớp với README tổng thể. Muốn đổi thì phả
 | Mục | Giá trị |
 |---|---|
 | Package | Release `vn.toantrung.led` (chỉ HTTPS). Debug và pilot thêm hậu tố `.pilot`, cho phép HTTP trong LAN |
-| SDK | `minSdk` 26 (Android 8.0), `compileSdk` và `targetSdk` 35, Build Tools 35, JDK 17 |
+| SDK | `minSdk` 27 (Android 8.1), `compileSdk` và `targetSdk` 35, Build Tools 35, JDK 17 |
 | Thư viện | Kotlin, coroutines, kotlinx.serialization, OkHttp, Media3, SQLite |
 | Ký release | `LED_KEYSTORE` (đường dẫn tuyệt đối), `LED_KEY_ALIAS`, `LED_STORE_PASSWORD`, `LED_KEY_PASSWORD` |
 | Build toàn hệ thống | `./build_all.sh` ở thư mục gốc chạy `:app:testDebugUnitTest :app:assembleRelease` (R8), rồi chép APK vào `dist/` |
