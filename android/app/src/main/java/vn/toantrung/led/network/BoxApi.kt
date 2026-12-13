@@ -1,6 +1,7 @@
 package vn.toantrung.led.network
 
 import java.io.IOException
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -65,6 +66,21 @@ interface PairingApi {
     suspend fun pairPoll(ticket: PairTicket): ApiResult<PairPollReply>
 }
 
+/** The `/api/box/...` calls of a paired Box, split out so sync/ can be tested without HTTP. */
+interface DeviceApi {
+    suspend fun beat(beat: Beat): ApiResult<BeatReply>
+
+    suspend fun manifest(): ApiResult<Manifest>
+
+    suspend fun notice(): ApiResult<Notice?>
+
+    suspend fun ackNotice(ack: NoticeAck): ApiResult<Unit>
+
+    suspend fun sendEvents(events: List<PlayEvent>): ApiResult<Unit>
+
+    suspend fun <T> file(id: String, consume: (InputStream) -> T): ApiResult<T>
+}
+
 /**
  * Typed client for the device API of `server/`.
  *
@@ -76,7 +92,7 @@ class BoxApi(
     private val http: OkHttpClient,
     private val token: () -> String,
     private val json: Json = WireJson,
-) : PairingApi {
+) : PairingApi, DeviceApi {
     private val base = baseUrl.trimEnd('/')
 
     override suspend fun pairStart(meta: Meta): ApiResult<PairTicket> =
@@ -89,19 +105,19 @@ class BoxApi(
             PairPollReply.serializer(),
         )
 
-    suspend fun beat(beat: Beat): ApiResult<BeatReply> =
+    override suspend fun beat(beat: Beat): ApiResult<BeatReply> =
         post("/api/box/beat", json.encodeToString(Beat.serializer(), beat), BeatReply.serializer())
 
-    suspend fun manifest(): ApiResult<Manifest> = get("/api/box/manifest", Manifest.serializer())
+    override suspend fun manifest(): ApiResult<Manifest> = get("/api/box/manifest", Manifest.serializer())
 
     /** The active notice, or null when the server replies `{}`. */
-    suspend fun notice(): ApiResult<Notice?> =
+    override suspend fun notice(): ApiResult<Notice?> =
         get("/api/box/notice", NoticeOrEmpty.serializer()).map { it.toNotice() }
 
-    suspend fun ackNotice(ack: NoticeAck): ApiResult<Unit> =
+    override suspend fun ackNotice(ack: NoticeAck): ApiResult<Unit> =
         post("/api/box/notice", json.encodeToString(NoticeAck.serializer(), ack), null)
 
-    suspend fun sendEvents(events: List<PlayEvent>): ApiResult<Unit> {
+    override suspend fun sendEvents(events: List<PlayEvent>): ApiResult<Unit> {
         require(events.size <= MAX_EVENT_BATCH) { "At most $MAX_EVENT_BATCH events per batch" }
         return post(
             "/api/box/events",
@@ -109,6 +125,24 @@ class BoxApi(
             null,
         )
     }
+
+    /**
+     * Streams `GET /api/box/file/{id}` into [consume]. The server has no Range support, so every
+     * call starts at byte 0. An [IOException] thrown by [consume] (stream cut) becomes [ApiResult.Network].
+     */
+    override suspend fun <T> file(id: String, consume: (InputStream) -> T): ApiResult<T> =
+        withContext(Dispatchers.IO) {
+            val path = "/api/box/file/$id"
+            try {
+                http.newCall(request(path).get().build()).execute().use { r ->
+                    val body = r.body
+                    if (r.isSuccessful && body != null) ApiResult.Ok(consume(body.byteStream()))
+                    else failure(r, path, body?.string().orEmpty())
+                }
+            } catch (e: IOException) {
+                ApiResult.Network(e)
+            }
+        }
 
     private suspend fun <T> get(path: String, reply: KSerializer<T>): ApiResult<T> =
         call(request(path).get().build(), path, reply)
@@ -128,13 +162,10 @@ class BoxApi(
             try {
                 http.newCall(req).execute().use { r ->
                     val text = r.body?.string().orEmpty()
-                    when {
-                        r.isSuccessful ->
-                            ApiResult.Ok(if (reply == null) Unit as T else json.decodeFromString(reply, text))
-                        r.code == 401 && path.startsWith(BOX_PREFIX) -> ApiResult.Revoked
-                        r.code == 410 -> ApiResult.Gone
-                        r.code == 429 -> ApiResult.TooManyRequests
-                        else -> ApiResult.Http(r.code, errorMessage(r, text))
+                    if (r.isSuccessful) {
+                        ApiResult.Ok(if (reply == null) Unit as T else json.decodeFromString(reply, text))
+                    } else {
+                        failure(r, path, text)
                     }
                 }
             } catch (e: IOException) {
@@ -142,6 +173,14 @@ class BoxApi(
             } catch (e: SerializationException) {
                 ApiResult.Network(IOException("Bad reply from $path", e))
             }
+        }
+
+    private fun failure(r: Response, path: String, text: String): ApiResult<Nothing> =
+        when {
+            r.code == 401 && path.startsWith(BOX_PREFIX) -> ApiResult.Revoked
+            r.code == 410 -> ApiResult.Gone
+            r.code == 429 -> ApiResult.TooManyRequests
+            else -> ApiResult.Http(r.code, errorMessage(r, text))
         }
 
     private fun errorMessage(r: Response, text: String): String =
