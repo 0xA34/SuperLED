@@ -15,6 +15,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import vn.toantrung.led.R
+import vn.toantrung.led.protocol.SyncStatus
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -66,7 +67,7 @@ class PlayerScreensTest {
             trustedNowMs = 1_765_526_400_000
             lastContactAgoMs = 3_000
             activeVersion = 0
-            sync = SyncState.READY
+            sync = SyncStatus.READY
         }
 
     @Test
@@ -87,9 +88,9 @@ class PlayerScreensTest {
     fun pairingWithoutCodeOrServer() {
         screens.render(device())
         assertEquals("Đang xin mã ghép từ máy chủ…", text(R.id.pairing_status))
-        screens.render(device().apply { pairingCode = "042917"; serverUnreachable = true })
+        screens.render(device().apply { pairingCode = "042917"; pairingProblem = "Không kết nối được máy chủ." })
         assertEquals("––– –––", text(R.id.pairing_code))
-        assertTrue(text(R.id.pairing_status).startsWith("Không kết nối được máy chủ http://10.0.2.2:8879"))
+        assertEquals("Không kết nối được máy chủ.", text(R.id.pairing_status))
         screens.render(device().apply { pairingCode = "042917"; pairingCodeAgeMs = ScreenRules.PAIR_CODE_LIFETIME_MS })
         assertEquals("Mã đã hết hạn, đang lấy mã mới…", text(R.id.pairing_status))
     }
@@ -103,7 +104,7 @@ class PlayerScreensTest {
         assertEquals("Đã kết nối máy chủ · báo về vừa xong", text(R.id.idle_status))
         screens.showInfo()
         assertTrue(text(R.id.info_text).contains("Lịch  Chưa phát hành lịch nào"))
-        screens.render(pairedIdle().apply { receivedVersion = 3; sync = SyncState.DOWNLOADING })
+        screens.render(pairedIdle().apply { receivedVersion = 3; sync = SyncStatus.DOWNLOADING })
         assertTrue(text(R.id.info_text).contains("Lịch  Chưa có · đang nhận v3"))
     }
 
@@ -158,6 +159,7 @@ class PlayerScreensTest {
         assertTrue(info.contains("khuyen-mai.mp4 (mục 2/3) · lịch riêng “Giờ trưa”"))
         assertTrue(info.contains("Đang chạy v7 · máy chủ giao v8"))
         assertTrue(info.contains("3f2a"))
+        assertTrue(info.contains("Tự bật  Chưa chắc chắn"))
         root.performClick()
         assertFalse(screens.isInfoVisible)
         assertEquals(1f, root.findViewById<View>(R.id.idle_content).alpha, 0f)

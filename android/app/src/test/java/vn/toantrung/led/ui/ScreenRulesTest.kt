@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import vn.toantrung.led.protocol.SyncStatus
 
 class ScreenRulesTest {
     private fun paired(block: BoxStatus.() -> Unit = {}) =
@@ -34,41 +35,47 @@ class ScreenRulesTest {
     @Test
     fun nothingActivatedYetFollowsTheSyncState() {
         assertEquals(IdleReason.LOADING, ScreenRules.idleReason(paired()))
-        assertEquals(IdleReason.DOWNLOADING, ScreenRules.idleReason(paired { sync = SyncState.DOWNLOADING }))
-        assertEquals(IdleReason.WINDOW, ScreenRules.idleReason(paired { sync = SyncState.WINDOW }))
-        assertEquals(IdleReason.ERROR, ScreenRules.idleReason(paired { sync = SyncState.ERROR }))
+        assertEquals(IdleReason.DOWNLOADING, ScreenRules.idleReason(paired { sync = SyncStatus.DOWNLOADING }))
+        assertEquals(IdleReason.WINDOW, ScreenRules.idleReason(paired { sync = SyncStatus.WINDOW }))
+        assertEquals(IdleReason.ERROR, ScreenRules.idleReason(paired { sync = SyncStatus.ERROR }))
     }
 
     @Test
     fun versionZeroMeansNothingPublished() {
         // The server answers Version 0 with an empty plan until the first publication.
-        val s = paired { activeVersion = 0; sync = SyncState.READY }
+        val s = paired { activeVersion = 0; sync = SyncStatus.READY }
         assertEquals(IdleReason.NO_SCHEDULE, ScreenRules.idleReason(s))
     }
 
     @Test
     fun publishedButEmptyForThisBox() {
         // A later publication removed every slot for this Box and has no fallback.
-        val s = paired { activeVersion = 14; planEmpty = true; sync = SyncState.READY }
+        val s = paired { activeVersion = 14; planEmpty = true; sync = SyncStatus.READY }
         assertEquals(IdleReason.EMPTY_SCHEDULE, ScreenRules.idleReason(s))
     }
 
     @Test
     fun scheduleWithoutActiveSlotOrFallback() {
-        val s = paired { activeVersion = 4; planEmpty = false; sync = SyncState.READY }
+        val s = paired { activeVersion = 4; planEmpty = false; sync = SyncStatus.READY }
         assertEquals(IdleReason.NOTHING_NOW, ScreenRules.idleReason(s))
     }
 
     @Test
+    fun contentThatCannotBePlayedIsNotCalledNothingNow() {
+        val s = paired { activeVersion = 4; planEmpty = false; sync = SyncStatus.READY; playProblem = "Không phát được a.mp4" }
+        assertEquals(IdleReason.UNPLAYABLE, ScreenRules.idleReason(s))
+    }
+
+    @Test
     fun newerVersionDownloadingIsShownInsteadOfNoSchedule() {
-        val s = paired { activeVersion = 0; receivedVersion = 5; sync = SyncState.DOWNLOADING }
+        val s = paired { activeVersion = 0; receivedVersion = 5; sync = SyncStatus.DOWNLOADING }
         assertEquals(IdleReason.DOWNLOADING, ScreenRules.idleReason(s))
     }
 
     @Test
     fun syncErrorWithCurrentScheduleKeepsTheScheduleReason() {
         // Network down while the active version is current: nothing new to report.
-        val s = paired { activeVersion = 4; receivedVersion = 4; planEmpty = false; sync = SyncState.ERROR }
+        val s = paired { activeVersion = 4; receivedVersion = 4; planEmpty = false; sync = SyncStatus.ERROR }
         assertEquals(IdleReason.NOTHING_NOW, ScreenRules.idleReason(s))
     }
 
@@ -84,8 +91,8 @@ class ScreenRulesTest {
     }
 
     @Test
-    fun codeIsHiddenWhenServerIsUnreachableOrMalformed() {
-        assertFalse(ScreenRules.showCode(BoxStatus().apply { pairingCode = "123456"; serverUnreachable = true }))
+    fun codeIsHiddenWhenPairingFailsOrItIsMalformed() {
+        assertFalse(ScreenRules.showCode(BoxStatus().apply { pairingCode = "123456"; pairingProblem = "Không kết nối được máy chủ." }))
         assertFalse(ScreenRules.showCode(BoxStatus().apply { pairingCode = "12345" }))
         assertFalse(ScreenRules.showCode(BoxStatus().apply { pairingCode = "12a456" }))
     }
@@ -119,13 +126,5 @@ class ScreenRulesTest {
         assertEquals("1,2 GB", ScreenRules.bytes(1_288_490_189))
         assertEquals("200 MB", ScreenRules.bytes(200L * 1024 * 1024))
         assertEquals("?", ScreenRules.bytes(-1))
-    }
-
-    @Test
-    fun syncStateParsesLinkStrings() {
-        assertEquals(SyncState.DOWNLOADING, SyncState.of("downloading"))
-        assertEquals(SyncState.READY, SyncState.of("ready"))
-        assertEquals(SyncState.WAITING, SyncState.of("waiting"))
-        assertEquals(SyncState.WAITING, SyncState.of(null))
     }
 }

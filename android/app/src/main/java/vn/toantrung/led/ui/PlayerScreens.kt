@@ -23,6 +23,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import vn.toantrung.led.R
+import vn.toantrung.led.protocol.SyncStatus
 
 /**
  * The screens drawn over the player: server address, pairing code, idle screen and info panel.
@@ -128,13 +129,13 @@ class PlayerScreens(
         set(
             status,
             when {
-                s.serverUnreachable -> str(R.string.pair_unreachable, s.server)
+                s.pairingProblem.isNotEmpty() -> s.pairingProblem
                 !ScreenRules.isCode(s.pairingCode) -> str(R.string.pair_requesting)
                 !showCode -> str(R.string.pair_expired)
                 else -> str(R.string.pair_waiting)
             },
         )
-        status.setTextColor(color(if (s.serverUnreachable) R.color.status_error else R.color.text_secondary))
+        status.setTextColor(color(if (s.pairingProblem.isNotEmpty()) R.color.status_error else R.color.text_secondary))
         text(
             pairing,
             R.id.pairing_details,
@@ -188,6 +189,7 @@ class PlayerScreens(
                 IdleReason.NO_SCHEDULE -> str(R.string.idle_no_schedule_title) to str(R.string.idle_no_schedule_detail)
                 IdleReason.EMPTY_SCHEDULE ->
                     str(R.string.idle_empty_schedule_title) to str(R.string.idle_empty_schedule_detail, s.activeVersion ?: 0L)
+                IdleReason.UNPLAYABLE -> str(R.string.idle_unplayable_title) to str(R.string.idle_unplayable_detail, s.playProblem)
                 IdleReason.NOTHING_NOW -> str(R.string.idle_nothing_now_title) to str(R.string.idle_nothing_now_detail)
             }
         text(idle, R.id.idle_title, title)
@@ -259,11 +261,11 @@ class PlayerScreens(
             }
         val sync =
             when (s.sync) {
-                SyncState.WAITING -> str(R.string.sync_waiting)
-                SyncState.DOWNLOADING -> str(R.string.sync_downloading)
-                SyncState.WINDOW -> str(R.string.sync_window)
-                SyncState.ERROR -> str(R.string.sync_error, errorText(s))
-                SyncState.READY -> str(R.string.sync_ready)
+                SyncStatus.WAITING -> str(R.string.sync_waiting)
+                SyncStatus.DOWNLOADING -> str(R.string.sync_downloading)
+                SyncStatus.WINDOW -> str(R.string.sync_window)
+                SyncStatus.ERROR -> str(R.string.sync_error, errorText(s))
+                SyncStatus.READY -> str(R.string.sync_ready)
             }
         val active = s.activeVersion
         val schedule =
@@ -297,6 +299,7 @@ class PlayerScreens(
                 R.string.label_playing to playing,
                 R.string.label_server_time to time,
                 R.string.label_storage to ScreenRules.bytes(s.freeBytes),
+                R.string.label_autostart to str(if (s.isHomeApp) R.string.info_home_yes else R.string.info_home_no),
                 R.string.label_app to s.appVersion,
             ),
         )

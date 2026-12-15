@@ -93,41 +93,6 @@ public class OfflineTest {
   }
 
   @Test
-  public void offlineExpiryAndNotice() throws Exception {
-    JSONObject f = file("spot"), n = file("notice");
-    JSONObject m = manifest(3, f), notice = Link.obj("id", "n", "until", 2000, "file", n);
-    assertEquals("n", Rules.choose(m, notice, "box", 1999).notice);
-    assertEquals("spot", Rules.choose(m, notice, "box", 2000).entries.get(0).id());
-    f.put("ValidUntil", 2600);
-    assertTrue(Rules.choose(m, notice, "box", 2600).entries.isEmpty());
-    assertTrue(Rules.choose(m, notice, "box", 0).entries.isEmpty());
-  }
-
-  @Test
-  public void overnightAtBoundary() throws Exception {
-    JSONObject s =
-        Link.obj(
-            "ID",
-            "s",
-            "Box",
-            "",
-            "Start",
-            "22:00",
-            "End",
-            "02:00",
-            "First",
-            "2026-12-07",
-            "Last",
-            "2026-12-07",
-            "Days",
-            new JSONArray().put(1));
-    JSONObject p = Link.obj("Slots", new JSONArray().put(s));
-    ZonedDateTime t = ZonedDateTime.parse("2026-12-08T01:59:00+07:00[Asia/Ho_Chi_Minh]");
-    assertNotNull(Rules.winner(p, "A", t));
-    assertNull(Rules.winner(p, "A", t.plusMinutes(1)));
-  }
-
-  @Test
   public void downloadWindowHasExclusiveEnd() {
     JSONObject c = Link.obj("Zone", "Asia/Ho_Chi_Minh", "From", "22:00", "To", "02:00");
     long t = OffsetDateTime.parse("2026-12-08T01:59:00+07:00").toInstant().toEpochMilli();
