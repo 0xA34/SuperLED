@@ -6,6 +6,24 @@ CREATE TABLE IF NOT EXISTS users (
  units jsonb NOT NULL DEFAULT '[]', boxes jsonb NOT NULL DEFAULT '[]', disabled boolean NOT NULL DEFAULT false
 );
 CREATE TABLE IF NOT EXISTS sessions (id text PRIMARY KEY, owner_id text REFERENCES users, expires timestamptz NOT NULL);
+-- Older releases stored only a seven-day expiry. Retain each account's
+-- latest login if its original three-hour window is still open.
+DO $sessions_upgrade$
+BEGIN
+ IF to_regclass('sessions_one_per_owner') IS NULL THEN
+  LOCK TABLE sessions IN SHARE ROW EXCLUSIVE MODE;
+  IF to_regclass('sessions_one_per_owner') IS NULL THEN
+   UPDATE sessions SET expires = expires - interval '165 hours';
+   DELETE FROM sessions WHERE expires <= now();
+   DELETE FROM sessions s USING (
+    SELECT id, row_number() OVER (PARTITION BY owner_id ORDER BY expires DESC, id DESC) AS rank
+    FROM sessions
+   ) previous WHERE s.id = previous.id AND previous.rank > 1;
+   CREATE UNIQUE INDEX sessions_one_per_owner ON sessions(owner_id);
+  END IF;
+ END IF;
+END
+$sessions_upgrade$;
 CREATE TABLE IF NOT EXISTS devices (
  id text PRIMARY KEY, name text NOT NULL, unit text REFERENCES units, meta jsonb NOT NULL, token_hash text UNIQUE NOT NULL,
  seen timestamptz, status jsonb NOT NULL DEFAULT '{}', revoked boolean NOT NULL DEFAULT false
