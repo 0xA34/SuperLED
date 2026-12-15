@@ -2,7 +2,7 @@
 
 Player chạy trên Android Box hoặc Android TV, theo SRS 1.2 và [README tổng thể](../README.md). Box ghép với máy chủ `server/`, lưu lịch cùng các file đã kiểm tra SHA-256 vào bộ nhớ trong, rồi phát theo giờ. Khi mất Internet, Box vẫn phát từ phiên bản đã kích hoạt.
 
-**Android thống nhất viết bằng Kotlin.** Bản pilot Java trong `app/src/main/java/vn/toantrung/led/*.java` do Trần Hữu Trọng viết (commit `39c2b25`). Bản này đang chạy được với máy chủ thật và có 5 ca kiểm thử Robolectric. Nhóm Android giữ nó làm bản tham chiếu, rồi **thay dần từng gói bằng Kotlin** trong cùng module. Không thêm file Java mới.
+**Android thống nhất viết bằng Kotlin.** Bản pilot Java trong `app/src/main/java/vn/toantrung/led/*.java` do Trần Hữu Trọng viết (commit `39c2b25`). Nhóm Android lấy nó làm bản tham chiếu rồi **thay từng gói bằng Kotlin** trong cùng module. App hiện chạy hoàn toàn bằng Kotlin, từ `PlayerActivity.kt` trở đi. Ba file Java còn lại (`Link.java`, `LocalStore.java`, `Rules.java`) không còn được app dùng và chờ xóa ở mốc M4. Không thêm file Java mới.
 
 ## Cấu trúc
 
@@ -18,18 +18,20 @@ Player chạy trên Android Box hoặc Android TV, theo SRS 1.2 và [README tổ
 | `…/playback/` | Media3 ExoPlayer, chuyển video/ảnh, mở và đóng lượt phát | Chí Thái |
 | `…/ui/` | Nhập địa chỉ máy chủ, màn hiện mã ghép, mẫu kiểm tra màn hình, menu kỹ thuật | Chí Thái |
 | `…/system/` | Tự bật khi khởi động, làm Home mặc định | Chí Thái |
+| `…/PlayerActivity.kt` | Màn hình duy nhất: nối `scheduler`, `playback`, `ui`, `system` | Chí Thái |
+| `…/BoxRuntime.kt` | Nối phần dữ liệu của Minh Hiền với màn hình: ghép, đồng bộ, thu hồi, đổi máy chủ. Mỗi tiến trình chỉ có một | Cả hai |
 | `app/src/test/` | Kiểm thử JUnit và Robolectric, gồm 5 ca của bản pilot | Cả hai |
 | `dist/LED-Player-pilot.apk` | APK pilot để cài thử (`vn.toantrung.led.pilot`) | |
 
 **Thay Java bằng Kotlin:**
 
-| File Java của pilot | Thay bằng | Người |
-|---|---|---|
-| `Link.java`: ghép, heartbeat, đồng bộ, tải, WebSocket | `pairing/`, `network/`, `sync/` | Minh Hiền |
-| `LocalStore.java`: SQLite, file media, lượt phát | `storage/`, `cache/` | Minh Hiền |
-| `Rules.java`: chọn lịch, hạn media, khung tải | `scheduler/`; riêng khung tải chuyển sang `sync/` | Chí Thái (khung tải: Minh Hiền) |
-| `PlayerActivity.java`: phát, mẫu thử, nhập URL | `playback/`, `ui/` | Chí Thái |
-| `Boot.java` | `system/` | Chí Thái |
+| File Java của pilot | Thay bằng | Người | Trạng thái |
+|---|---|---|---|
+| `Link.java`: ghép, heartbeat, đồng bộ, tải, WebSocket | `pairing/`, `network/`, `sync/` | Minh Hiền | App không còn dùng, chờ xóa |
+| `LocalStore.java`: SQLite, file media, lượt phát | `storage/`, `cache/` | Minh Hiền | App không còn dùng, chờ xóa |
+| `Rules.java`: chọn lịch, hạn media, khung tải | `scheduler/`; riêng khung tải chuyển sang `sync/` | Chí Thái (khung tải: Minh Hiền) | Chỉ còn khung tải cho `Link.java`, xóa cùng `Link.java` |
+| `PlayerActivity.java`: phát, mẫu thử, nhập URL | `playback/`, `ui/`, `PlayerActivity.kt` | Chí Thái | Đã xóa |
+| `Boot.java` | `system/` | Chí Thái | Đã xóa |
 
 Một file Java chỉ được xóa khi bản Kotlin thay thế đã chạy qua đúng những ca kiểm thử mà file Java đó đang có.
 
@@ -57,13 +59,15 @@ Các thông số này khớp với README tổng thể. Muốn đổi thì phả
    - Thông báo còn hạn được phát trước nhất. Sau đó là lịch, rồi đến nội dung mặc định.
    - Cùng mức ưu tiên thì lịch riêng của Box thắng lịch đơn vị.
    - Lịch xuyên đêm (ví dụ 22:00–02:00) tính theo thứ của tối hôm bắt đầu.
-   - Media hết hạn bị bỏ đúng thời điểm.
+   - Media hết hạn bị bỏ đúng thời điểm. Nếu nó đang phát, Box chuyển sang mục kế tiếp còn hạn; nếu không, mục đang phát vẫn chạy tiếp.
+   - File hỏng bị bỏ qua, các mục khác vẫn phát. Tên file và lỗi hiện trong **Thiết bị** trên web.
+   - Nếu cả playlist không phát được, Box chuyển sang nội dung mặc định, hoặc về màn chờ kèm lý do. Box thử lại sau 10 giây rồi giãn dần tới khoảng 20 phút. Bản phát hành mới được thử ngay.
    - Nếu không có đồng hồ tin cậy, Box về màn chờ.
-6. **Lượt phát (NT-09):** mỗi lượt được ghi vào SQLite ngay khi bắt đầu. Nếu mất điện giữa chừng, lượt đó thành *chưa xác định* (`unknown`). Box chỉ xóa lượt phát sau khi máy chủ xác nhận đã nhận.
+6. **Lượt phát (NT-09):** mỗi lượt được ghi vào SQLite ngay khi bắt đầu. Thời lượng đã phát được lưu 5 giây một lần. Nếu mất điện giữa chừng, lượt đó thành *chưa xác định* (`unknown`) với thời lượng lưu lần cuối. Box chỉ xóa lượt phát sau khi máy chủ xác nhận đã nhận.
 7. **Khung tải (NT-13):** Box chỉ tải trong khung giờ của đơn vị. Máy chủ giới hạn băng thông theo kbps.
 8. **Mẫu kiểm tra (NT-08):** nhấn OK/Menu trên remote hoặc nhấn giữ màn hình để mở. Có nền đỏ, lục, lam và lưới có vòng tròn cùng số ở bốn góc. Mẫu được vẽ theo vùng LED đã cấu hình và tự thoát sau 60 giây.
-9. **Thu hồi (NT-04):** khi API `/api/box/*` trả 401, Box xóa token và dữ liệu, rồi quay về màn ghép.
-10. **Tự chạy:** app làm Home mặc định và tự mở khi Box khởi động xong.
+9. **Thu hồi (NT-04):** khi API `/api/box/*` trả 401, Box xóa token và dữ liệu, rồi quay về màn ghép. Dữ liệu cũ luôn được xóa trước khi ghép lại, kể cả khi mất điện giữa lúc thu hồi hoặc đổi máy chủ.
+10. **Tự chạy:** app tự mở khi Box khởi động xong, kể cả khi mất mạng. Từ Android 10, điều này chỉ bảo đảm khi app là **màn hình chính (Home)** của Box, vì Android chặn app tự mở từ nền. Đặt bằng menu kỹ thuật → **Đặt làm màn hình chính**. Dòng **Tự bật** trong bảng thông tin cho biết đã đặt hay chưa.
 
 ## Giao kèo với máy chủ
 
@@ -141,7 +145,7 @@ Mỗi PR do người còn lại review.
 | **M3**: Đồng bộ và sự kiện | `sync/`: heartbeat, đồng hồ tin cậy, WebSocket, lượt phát, xác nhận thông báo, khung tải | Ghi lượt phát, phát thông báo | Qua NT-04, NT-09, NT-11, NT-13 |
 | **M4**: Bỏ Java | Xóa `Link.java`, `LocalStore.java` | Xóa `PlayerActivity.java`, `Rules.java`, `Boot.java` | Không còn file `.java` trong `app/src/main` |
 | **M5**: Thiết bị thật | Thử đầy bộ nhớ, mất mạng lâu | Home, tự bật, chuyển cảnh mượt, RAM ổn định | Ghi đủ bảng "Ghi tại điểm lắp" trong NGHIEM-THU.md |
-| **M6**: Phát hành | Ký bằng biến `LED_*`, chạy `build_all.sh` | R8 và keep rule cho kotlinx.serialization | APK release đã ký, cài lên Box chạy đúng như bản debug |
+| **M6**: Phát hành | Ký bằng biến `LED_*`, chạy `build_all.sh` | R8. Không cần keep rule riêng: kotlinx.serialization, OkHttp và Media3 đã kèm sẵn luật của chúng | APK release đã ký, cài lên Box chạy đúng như bản debug |
 
 ## Chạy thử
 
