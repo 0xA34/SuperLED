@@ -122,22 +122,36 @@ func parse(t, kind string) (claims, bool) {
 	return c, c.Kind == kind && c.Exp > time.Now().Unix()
 }
 func tokenUser(t, kind string) (User, error) {
+	u, _, err := authenticatedSession(t, kind)
+	return u, err
+}
+
+func authenticatedSession(t, kind string) (User, claims, error) {
 	c, ok := parse(t, kind)
 	if !ok {
-		return User{}, unauth()
+		return User{}, claims{}, unauth()
 	}
 	var u User
 	var us, bs []byte
-	e := db.QueryRow("SELECT u.id,u.login,u.role,u.unit,u.units,u.boxes FROM users u JOIN sessions s ON s.owner_id=u.id WHERE s.id=$1 AND u.id=$2 AND NOT u.disabled AND s.expires>now()", c.Sid, c.Sub).Scan(&u.ID, &u.Login, &u.Role, &u.Unit, &us, &bs)
+	var expires time.Time
+	e := db.QueryRow(`SELECT u.id, u.login, u.role, u.unit, u.units, u.boxes, s.expires
+		FROM users u JOIN sessions s ON s.owner_id = u.id
+		WHERE s.id = $1 AND u.id = $2 AND NOT u.disabled AND s.expires > now()`,
+		c.Sid, c.Sub).Scan(&u.ID, &u.Login, &u.Role, &u.Unit, &us, &bs, &expires)
 	if e != nil {
-		return u, unauth()
+		return User{}, claims{}, unauth()
+	}
+	c.Exp = min(c.Exp, expires.Unix())
+	if c.Exp <= time.Now().Unix() {
+		return User{}, claims{}, unauth()
 	}
 	json.Unmarshal(us, &u.Units)
 	json.Unmarshal(bs, &u.Boxes)
-	return u, nil
+	return u, c, nil
 }
 func issue(w http.ResponseWriter, uid, sid string, exp int64) error {
-	return send(w, M{"access": sign(claims{uid, sid, "access", time.Now().Add(15 * time.Minute).Unix()}), "refresh": sign(claims{uid, sid, "refresh", exp})})
+	accessExp := min(time.Now().Add(15*time.Minute).Unix(), exp)
+	return send(w, M{"access": sign(claims{uid, sid, "access", accessExp}), "refresh": sign(claims{uid, sid, "refresh", exp})})
 }
 func login(w http.ResponseWriter, r *http.Request) error {
 	var p struct{ Login, Password, ID, Answer string }
@@ -166,20 +180,23 @@ func login(w http.ResponseWriter, r *http.Request) error {
 	}
 	sid := id()
 	exp := time.Now().Add(3 * time.Hour)
-	// One session per account: a new login ends every other session of the same user.
-	tx, e := db.Begin()
+	// Recheck the credential under a shared row lock. Concurrent account changes
+	// either precede this insert or revoke the newly created session afterward.
+	result, e := db.ExecContext(r.Context(), `INSERT INTO sessions (id, owner_id, expires)
+		SELECT $1, id, $2 FROM users
+		WHERE id = $3 AND password = $4 AND NOT disabled
+		FOR SHARE
+		ON CONFLICT (owner_id) DO UPDATE SET id = EXCLUDED.id, expires = EXCLUDED.expires`,
+		sid, exp, uid, pw)
 	if e != nil {
 		return e
 	}
-	defer tx.Rollback()
-	if _, e = tx.Exec("DELETE FROM sessions WHERE owner_id=$1", uid); e != nil {
+	n, e := result.RowsAffected()
+	if e != nil {
 		return e
 	}
-	if _, e = tx.Exec("INSERT INTO sessions VALUES($1,$2,$3)", sid, uid, exp); e != nil {
-		return e
-	}
-	if e = tx.Commit(); e != nil {
-		return e
+	if n == 0 {
+		return unauth()
 	}
 	audit(p.Login, unit, "login", "")
 	return issue(w, uid, sid, exp.Unix())
@@ -188,12 +205,10 @@ func registerAuth(m *http.ServeMux) {
 	m.HandleFunc("GET /api/captcha", wrap(captcha))
 	m.HandleFunc("POST /api/login", wrap(login))
 	m.HandleFunc("POST /api/refresh", wrap(func(w http.ResponseWriter, r *http.Request) error {
-		t := bearer(r)
-		u, e := tokenUser(t, "refresh")
+		u, c, e := authenticatedSession(bearer(r), "refresh")
 		if e != nil {
 			return e
 		}
-		c, _ := parse(t, "refresh")
 		return issue(w, u.ID, c.Sid, c.Exp)
 	}))
 	m.HandleFunc("POST /api/logout", wrap(func(w http.ResponseWriter, r *http.Request) error {
