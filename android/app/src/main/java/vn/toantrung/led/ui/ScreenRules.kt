@@ -1,6 +1,7 @@
 package vn.toantrung.led.ui
 
 import java.util.Locale
+import vn.toantrung.led.protocol.SyncStatus
 
 enum class Screen {
     PAIRING,
@@ -22,6 +23,8 @@ enum class IdleReason {
     NO_SCHEDULE,
     /** The latest published version has no slot for this Box and no fallback. */
     EMPTY_SCHEDULE,
+    /** Content is due, but none of it can be played on this Box. */
+    UNPLAYABLE,
     /** A schedule exists but no slot is active now and there is no fallback. */
     NOTHING_NOW,
 }
@@ -55,15 +58,16 @@ object ScreenRules {
         // A newer version is on its way (or nothing is active): say what the download is doing.
         if (active == null || s.receivedVersion > active) {
             when (s.sync) {
-                SyncState.DOWNLOADING -> return IdleReason.DOWNLOADING
-                SyncState.WINDOW -> return IdleReason.WINDOW
-                SyncState.ERROR -> return IdleReason.ERROR
+                SyncStatus.DOWNLOADING -> return IdleReason.DOWNLOADING
+                SyncStatus.WINDOW -> return IdleReason.WINDOW
+                SyncStatus.ERROR -> return IdleReason.ERROR
                 else -> if (active == null) return IdleReason.LOADING
             }
         }
         return when {
             active == 0L -> IdleReason.NO_SCHEDULE
             s.planEmpty -> IdleReason.EMPTY_SCHEDULE
+            s.playProblem.isNotEmpty() -> IdleReason.UNPLAYABLE
             else -> IdleReason.NOTHING_NOW
         }
     }
@@ -73,7 +77,7 @@ object ScreenRules {
     fun codeRemainingMs(s: BoxStatus): Long = (PAIR_CODE_LIFETIME_MS - s.pairingCodeAgeMs).coerceAtLeast(0)
 
     /** A code is worth showing only while the server can still accept it. */
-    fun showCode(s: BoxStatus): Boolean = isCode(s.pairingCode) && !s.serverUnreachable && codeRemainingMs(s) > 0
+    fun showCode(s: BoxStatus): Boolean = isCode(s.pairingCode) && s.pairingProblem.isEmpty() && codeRemainingMs(s) > 0
 
     /** "123456" -> "123 456", easier to read from across a room. */
     fun groupCode(code: String): String = if (isCode(code)) code.substring(0, 3) + " " + code.substring(3) else code
