@@ -11,6 +11,11 @@ import { useNavigate } from 'react-router-dom';
 
 /** Các trang được nạp lười theo feature (code-splitting). */
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
+const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
+const DevicesPage = lazy(() => import('@/features/devices/pages/DevicesPage'));
+const DeviceDetailPage = lazy(() => import('@/features/devices/pages/DeviceDetailPage'));
+const PairingPage = lazy(() => import('@/features/pairing/pages/PairingPage'));
+const MediaPage = lazy(() => import('@/features/media/pages/MediaPage'));
 
 function NotFoundPage() {
   const navigate = useNavigate();
@@ -68,10 +73,11 @@ export function AppRouter() {
         />
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>
-            <Route index element={<StagePlaceholder code="FE-01" title={t('nav.dashboard')} />} />
-            <Route path="devices" element={<RequirePermission permission="devices.view"><StagePlaceholder code="FE-02 · BE-06" title={t('nav.devices')} /></RequirePermission>} />
-            <Route path="devices/pair" element={<RequirePermission permission="devices.pair"><StagePlaceholder code="FE-02 · BE-06" title={t('nav.pairing')} /></RequirePermission>} />
-            <Route path="media" element={<RequirePermission permission="media.view"><StagePlaceholder code="FE-03 · BE-07/08" title={t('nav.media')} /></RequirePermission>} />
+            <Route index element={<RequirePermission permission="dashboard.view"><DashboardPage /></RequirePermission>} />
+            <Route path="devices" element={<RequirePermission permission="devices.view"><DevicesPage /></RequirePermission>} />
+            <Route path="devices/:deviceId" element={<RequirePermission permission="devices.view"><DeviceDetailPage /></RequirePermission>} />
+            <Route path="devices/pair" element={<RequirePermission permission="devices.pair"><PairingPage /></RequirePermission>} />
+            <Route path="media" element={<RequirePermission permission="media.view"><MediaPage /></RequirePermission>} />
             <Route path="playlists" element={<RequirePermission permission="playlists.view"><StagePlaceholder code="BE-09" title={t('nav.playlists')} /></RequirePermission>} />
             <Route path="schedules" element={<RequirePermission permission="schedules.view"><StagePlaceholder code="FE-04" title={t('nav.schedules')} /></RequirePermission>} />
             <Route path="releases" element={<RequirePermission permission="releases.view"><StagePlaceholder code="VH-06 · BE-09" title={t('nav.releases')} /></RequirePermission>} />

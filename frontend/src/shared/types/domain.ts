@@ -50,8 +50,10 @@ export interface Device {
   ipAddress: string;
   androidSdk: string;
   screenResolution: string;
-  /** Từ chối token khi thu hồi (BE-06). */
+  /** Từ chối token khi thu hồi (BE-06). Thiết bị bị thu hồi vẫn nằm trong danh sách kèm trạng thái
+   *  "Chờ thiết bị xác nhận" cho tới khi Box liên lạc lại (SRS 3.1). */
   isRevoked: boolean;
+  revokedAt: string | null;
   /** Trạng thái kết nối suy ra từ last_seen (heartbeat 15–30 giây, mất liên lạc sau 35 giây — mục 5.2). */
   isOnline: boolean;
   lastSeen: string | null;
@@ -137,4 +139,108 @@ export interface PageResult<T> {
   total: number;
   page: number;
   pageSize: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* Thiết bị — nhật ký sự kiện (tab "Nhật ký" của Drawer chi tiết)      */
+/* ------------------------------------------------------------------ */
+
+export type DeviceEventType = 'HEARTBEAT' | 'ONLINE' | 'OFFLINE' | 'SYNC_OK' | 'SYNC_FAIL' | 'REVOKED' | 'PAIRED' | 'PLAYBACK';
+
+export interface DeviceEvent {
+  id: string;
+  deviceId: string;
+  at: string;
+  type: DeviceEventType;
+  message?: string;
+  version?: number | null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cảnh báo sự cố (VH-01) — GĐ2 chỉ đọc danh sách đang mở trên Dashboard */
+/* ------------------------------------------------------------------ */
+
+export type IncidentType = 'DISCONNECTED' | 'MISSING_CONTENT';
+
+export interface Incident {
+  id: string;
+  type: IncidentType;
+  unitId: string;
+  deviceId: string;
+  deviceName: string;
+  /** Tên chi nhánh/đơn vị chứa Box. */
+  branchName: string;
+  startedAt: string;
+  lastReportAt: string | null;
+  status: 'OPEN' | 'RESOLVED';
+  detail: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Kho media (Phụ lục A bảng 4; mục 4 "Kho media")                     */
+/* ------------------------------------------------------------------ */
+
+export type MediaType = 'VIDEO' | 'IMAGE';
+export type MediaStatus = 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED';
+
+export interface MediaOutput {
+  id: string;
+  /** Cấu hình màn hình đích của bản xuất (BE-08). */
+  profileName: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  checksumSha256: string;
+  status: 'PROCESSING' | 'READY' | 'FAILED';
+  path: string;
+}
+
+export interface ExpiryWindow {
+  /** ISO UTC — đổi từ giờ tường theo múi giờ đơn vị sở hữu (VH-04). */
+  startAt: string | null;
+  endAt: string | null;
+}
+
+export interface MediaUsagePlace {
+  kind: 'PLAYLIST' | 'RELEASE';
+  id: string;
+  name: string;
+  /** Với RELEASE: bản đã phát hành còn hiệu lực hay chỉ là bản nháp. */
+  effective: boolean;
+}
+
+export interface MediaFile {
+  id: string;
+  unitId: string;
+  name: string;
+  type: MediaType;
+  mimeType: string;
+  sizeBytes: number;
+  durationSec: number;
+  width: number;
+  height: number;
+  folder: string | null;
+  tags: string[];
+  status: MediaStatus;
+  failureReason?: string | null;
+  checksumSha256: string;
+  uploadedBy: string;
+  uploadedAt: string;
+  readyAt?: string | null;
+  /** Ảnh đại diện mô phỏng: số nguyên sinh gradient ổn định theo tệp. */
+  thumbSeed: number;
+  outputs: MediaOutput[];
+  expiry: ExpiryWindow | null;
+}
+
+/** Lịch phát mô phỏng tối giản để Dashboard đếm "lịch đang phát" (thay bằng engine thật ở GĐ3). */
+export interface ScheduleSlot {
+  id: string;
+  unitId: string;
+  name: string;
+  /** Phút trong ngày [start, end); end < start = qua đêm. */
+  startMin: number;
+  endMin: number;
+  /** 1 = Thứ Hai … 7 = Chủ Nhật. */
+  days: number[];
 }

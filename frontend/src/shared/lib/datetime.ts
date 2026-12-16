@@ -126,3 +126,46 @@ export function isoDateInTz(date: Date | string | number, tz: string = DEFAULT_T
   const p = getZonedParts(date, tz);
   return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
 }
+
+/** Độ lệch (ms) của múi giờ `tz` so với UTC tại thời điểm `date`. */
+export function tzOffsetMs(date: Date, tz: string): number {
+  const p = getZonedParts(date, tz);
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return asUtc - Math.floor(date.getTime() / 1000) * 1000;
+}
+
+export interface WallTime {
+  year: number;
+  month: number; // 1-12
+  day: number;
+  hour: number;
+  minute: number;
+}
+
+/**
+ * Đổi "giờ tường" (giờ tại đơn vị, không kèm offset) → thời điểm UTC tuyệt đối.
+ * Ví dụ nhập 08:00 ngày 16/12 theo Asia/Ho_Chi_Minh → 2026-12-16T01:00:00.000Z.
+ * Lặp 2 lượt để đúng cả với múi giờ có DST.
+ */
+export function zonedWallTimeToUtc(w: WallTime, tz: string = DEFAULT_TZ): Date {
+  const naive = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, 0);
+  let ts = naive - tzOffsetMs(new Date(naive), tz);
+  ts = naive - tzOffsetMs(new Date(ts), tz);
+  return new Date(ts);
+}
+
+/** Giá trị cho <input type="datetime-local"> theo múi giờ đơn vị: "YYYY-MM-DDTHH:mm". */
+export function toDatetimeLocalInTz(date: Date | string | number, tz: string = DEFAULT_TZ): string {
+  const p = getZonedParts(date, tz);
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
+}
+
+/** Đọc giá trị từ <input type="datetime-local"> (hiểu là giờ tại đơn vị) → ISO UTC. */
+export function fromDatetimeLocalInTz(value: string, tz: string = DEFAULT_TZ): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value.trim());
+  if (!m) return null;
+  const [, y, mo, d, h, mi] = m;
+  const w: WallTime = { year: Number(y), month: Number(mo), day: Number(d), hour: Number(h), minute: Number(mi) };
+  if (w.month < 1 || w.month > 12 || w.day < 1 || w.day > 31 || w.hour > 23 || w.minute > 59) return null;
+  return zonedWallTimeToUtc(w, tz).toISOString();
+}

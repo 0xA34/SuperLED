@@ -9,11 +9,12 @@ import App from './App';
  */
 async function enableMocking(): Promise<void> {
   if (import.meta.env.VITE_API_MODE === 'real') return;
-  const { worker } = await import('./mocks/browser');
+  const { worker, startMockRuntime } = await import('./mocks/browser');
   await worker.start({
     onUnhandledRequest: 'bypass',
     quiet: true,
   });
+  startMockRuntime();
 }
 
 void enableMocking().then(() => {

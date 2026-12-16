@@ -2,8 +2,10 @@
  * Fixture dữ liệu mô phỏng (CSDL trong bộ nhớ, seed lại mỗi lần tải trang).
  * Không chứa thông tin xác thực thật — mật khẩu demo chỉ dùng cho môi trường mô phỏng.
  */
-import type { Unit, Device, PairingSession, AuditEntry } from '@/shared/types/domain';
-import type { MockDbShape, MockUser } from './types';
+import type { Unit, Device, AuditEntry } from '@/shared/types/domain';
+import type { MockDbShape, MockPairingSession, MockUser, SimDeviceState } from './types';
+import { buildDeviceEvents, buildIncidents, buildMedia, buildSchedules } from './seed-media';
+import { buildMediaUsage } from './seed-usage';
 
 export const DEMO_PASSWORD = 'Demo@2026';
 
@@ -223,8 +225,9 @@ export function buildDevices(): Device[] {
     androidSdk: d.sdk,
     screenResolution: d.res,
     isRevoked: false,
+    revokedAt: null,
     isOnline: d.online,
-    lastSeen: d.online ? iso(-d.lastSeenMsAgo) : iso(-d.lastSeenMsAgo),
+    lastSeen: iso(-d.lastSeenMsAgo),
     releaseDeliveredVersion: d.delivered,
     releaseReceivedVersion: d.received,
     releaseActiveVersion: d.active,
@@ -238,15 +241,20 @@ export function buildDevices(): Device[] {
   }));
 }
 
-export function buildPairingSessions(): PairingSession[] {
-  // Mã 6 số chỉ "hiển thị trên màn hình Box" — danh sách chờ trên web KHÔNG trả mã.
-  return [
+export function buildPairingSessions(): MockPairingSession[] {
+  // Mã 6 số chỉ "hiển thị trên màn hình Box" — danh sách chờ trên web KHÔNG trả mã (SRS 2.1).
+  const base: MockPairingSession[] = [
     { id: 'pair-1', code: '482913', deviceName: 'HN · Sảnh phụ (Box mới)', hardwareId: 'BX-NEW0HN01', ipAddress: '10.10.7.88', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 58 * 1024 ** 3, createdAt: iso(-40 * SEC), expiresAt: iso(4 * MIN + 20 * SEC), usedAt: null, status: 'PENDING' },
     { id: 'pair-2', code: '715204', deviceName: 'HCM · Sảnh B (Box thay thế)', hardwareId: 'BX-NEW0HCM2', ipAddress: '10.20.9.14', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 60 * 1024 ** 3, createdAt: iso(-2 * MIN), expiresAt: iso(3 * MIN), usedAt: null, status: 'PENDING' },
+    // NT-03: Box thứ hai TRÙNG TÊN với pair-2 — chỉ Box khớp mã mới được ghép.
+    { id: 'pair-2b', code: '604217', deviceName: 'HCM · Sảnh B (Box thay thế)', hardwareId: 'BX-NEW0HCM3', ipAddress: '10.20.9.16', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 59 * 1024 ** 3, createdAt: iso(-70 * SEC), expiresAt: iso(3 * MIN + 50 * SEC), usedAt: null, status: 'PENDING' },
     { id: 'pair-3', code: '390118', deviceName: 'HCM · Sảnh chính A (Box mới)', hardwareId: 'BX-NEW0HCM1', ipAddress: '10.20.9.15', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 60 * 1024 ** 3, createdAt: iso(-90 * SEC), expiresAt: iso(3 * MIN + 30 * SEC), usedAt: null, status: 'PENDING' },
-    { id: 'pair-4', code: '560377', deviceName: 'Q7 · Cổng chào Bắc (hết hạn)', hardwareId: 'BX-OLD0Q702', ipAddress: '10.44.9.99', androidSdk: 'Android 14 (SDK 34)', screenResolution: '1920×1080', freeBytes: 47 * 1024 ** 3, createdAt: iso(-11 * MIN), expiresAt: iso(-6 * MIN), usedAt: null, status: 'EXPIRED' },
+    // Phiên mô phỏng lỗi cấp device_token ở lần xác nhận đầu → cho thử lại (2.1 Bước 3).
+    { id: 'pair-6', code: '246801', deviceName: 'Q7 · Cổng chào Đông (Box mới)', hardwareId: 'BX-NEW0Q705', ipAddress: '10.44.9.45', androidSdk: 'Android 14 (SDK 34)', screenResolution: '1920×1080', freeBytes: 55 * 1024 ** 3, createdAt: iso(-20 * SEC), expiresAt: iso(4 * MIN + 40 * SEC), usedAt: null, status: 'PENDING', simulateTokenFailOnce: true, tokenFailedCount: 0 },
+    { id: 'pair-4', code: '560377', deviceName: 'Q7 · Cổng chào Bắc (Box thay thế, mã cũ)', hardwareId: 'BX-OLD0Q702', ipAddress: '10.44.9.99', androidSdk: 'Android 14 (SDK 34)', screenResolution: '1920×1080', freeBytes: 47 * 1024 ** 3, createdAt: iso(-11 * MIN), expiresAt: iso(-6 * MIN), usedAt: null, status: 'EXPIRED' },
     { id: 'pair-5', code: '901884', deviceName: 'Q1 · Trục Nguyễn Huệ 03 (đã ghép)', hardwareId: 'BX-USEDQ103', ipAddress: '10.31.4.25', androidSdk: 'Android 12 (SDK 31)', screenResolution: '1080×1920', freeBytes: 21 * 1024 ** 3, createdAt: iso(-25 * MIN), expiresAt: iso(-20 * MIN), usedAt: iso(-22 * MIN), status: 'USED' },
   ];
+  return base;
 }
 
 export function buildAuditLog(): AuditEntry[] {
@@ -258,15 +266,35 @@ export function buildAuditLog(): AuditEntry[] {
   ];
 }
 
+/** Trạng thái "mạng" mô phỏng ban đầu: Box có lastSeen gần (online) thì đang có mạng. */
+function buildSimStates(devices: Device[]): Map<string, SimDeviceState> {
+  const now = Date.now();
+  const map = new Map<string, SimDeviceState>();
+  for (const d of devices) {
+    const networkUp = d.isOnline;
+    // Box đang online sẽ gửi heartbeat kế tiếp trong 5–25 giây tới (luôn < ngưỡng 35 giây).
+    map.set(d.id, { networkUp, nextHeartbeatAt: now + 5_000 + Math.random() * 20_000 });
+  }
+  return map;
+}
+
 export function buildDb(): MockDbShape {
+  const devices = buildDevices();
   return {
     units: buildUnits(),
     users: buildUsers(),
-    devices: buildDevices(),
+    devices,
     pairingSessions: buildPairingSessions(),
     auditLog: buildAuditLog(),
     sessions: new Map(),
     captchas: new Map(),
     loginAttempts: new Map(),
+    media: buildMedia(),
+    mediaJobs: new Map(),
+    mediaUsage: buildMediaUsage(),
+    incidents: buildIncidents(),
+    deviceEvents: buildDeviceEvents(),
+    schedules: buildSchedules(),
+    sim: buildSimStates(devices),
   };
 }

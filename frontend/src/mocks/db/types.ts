@@ -1,6 +1,17 @@
 /** Kiểu dữ liệu của CSDL giả lập trong bộ nhớ (chỉ dùng phía mock). */
 import type { AuthUser, Role } from '@/shared/auth/permissions';
-import type { AuditEntry, Device, PairingSession, Unit, UserAccount } from '@/shared/types/domain';
+import type {
+  AuditEntry,
+  Device,
+  DeviceEvent,
+  Incident,
+  MediaFile,
+  MediaUsagePlace,
+  PairingSession,
+  ScheduleSlot,
+  Unit,
+  UserAccount,
+} from '@/shared/types/domain';
 
 export interface MockUser extends UserAccount {
   /** Mật khẩu demo lưu dạng rõ trong mock — KHÔNG phải mật khẩu thật (chỉ phục vụ demo). */
@@ -33,6 +44,25 @@ export interface LoginAttemptState {
   recentRequests: number[];
 }
 
+/** Tác vụ chuyển mã mô phỏng trong hàng đợi FFmpeg (BE-08, mục 5.2 — giới hạn FFMPEG_WORKERS). */
+export interface MediaJob {
+  mediaId: string;
+  state: 'PENDING' | 'PROCESSING';
+  progress: number; // 0–100
+  startedAt: number | null;
+  durationMs: number;
+  willFail: boolean;
+  failReason: 'CORRUPT_FILE' | 'EMPTY_FILE' | 'TRANSCODE_FAILED' | null;
+}
+
+/** Trạng thái "mạng" mô phỏng của Box (chỉ phía mock — dùng cho NT-04). */
+export interface SimDeviceState {
+  networkUp: boolean;
+  nextHeartbeatAt: number;
+  /** Khi thiết bị đã bị thu hồi: mốc thời điểm Box liên lạc lại (token bị từ chối → quay về hàng chờ ghép). */
+  revokedContactAt?: number;
+}
+
 export interface MockDbShape {
   units: Unit[];
   users: MockUser[];
@@ -42,6 +72,20 @@ export interface MockDbShape {
   sessions: Map<string, MockAuthSession>;
   captchas: Map<string, MockCaptcha>;
   loginAttempts: Map<string, LoginAttemptState>;
+  /* --- GĐ2 --- */
+  media: MediaFile[];
+  mediaJobs: Map<string, MediaJob>;
+  mediaUsage: Map<string, MediaUsagePlace[]>;
+  incidents: Incident[];
+  deviceEvents: DeviceEvent[];
+  schedules: ScheduleSlot[];
+  sim: Map<string, SimDeviceState>;
+}
+
+/** Phiên ghép có thêm cờ mô phỏng lỗi cấp token lần đầu (chỉ mock). */
+export interface MockPairingSession extends PairingSession {
+  simulateTokenFailOnce?: boolean;
+  tokenFailedCount?: number;
 }
 
 export function toAuthUser(u: MockUser): AuthUser {
