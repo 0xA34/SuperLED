@@ -1,0 +1,173 @@
+/*
+ * DESIGN TOKENS — nguồn duy nhất cho màu, spacing, radius, shadow, cỡ chữ.
+ * Hướng thiết kế: "phòng điều khiển hiện đại".
+ * - Màu nhấn: cam tín hiệu (signal amber) — lấy cảm hứng từ đèn báo NOC/broadcast.
+ * - Màu trạng thái cố định ngữ nghĩa trên toàn hệ thống: ok / warn / danger / info / idle.
+ *   Không bao giờ chỉ dùng màu để truyền đạt — luôn đi kèm icon + nhãn (xem StatusBadge).
+ * - Bề mặt tối là mặc định (phòng điều khiển), có bản sáng đạt WCAG AA.
+ */
+
+:root {
+  /* ---------- Typography ---------- */
+  --font-sans: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-2xs: 0.6875rem; /* 11px — nhãn uppercase, meta */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px — mật độ bảng */
+  --text-md: 0.875rem; /* 14px — thân */
+  --text-lg: 1rem; /* 16px */
+  --text-xl: 1.1875rem; /* 19px */
+  --text-2xl: 1.5rem; /* 24px */
+  --text-3xl: 1.875rem; /* 30px — KPI */
+
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+
+  /* ---------- Spacing scale (4px grid) ---------- */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.25rem;
+  --sp-6: 1.5rem;
+  --sp-8: 2rem;
+  --sp-10: 2.5rem;
+  --sp-12: 3rem;
+
+  /* ---------- Radius (vuông vức kiểu thiết bị, không bo tròn kiểu mẫu) ---------- */
+  --r-xs: 3px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --r-full: 999px;
+
+  /* ---------- Z-index ---------- */
+  --z-nav: 30;
+  --z-overlay: 60;
+  --z-modal: 70;
+  --z-toast: 90;
+
+  /* ---------- Motion (≤200ms, tôn trọng prefers-reduced-motion) ---------- */
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---------- Layout ---------- */
+  --topbar-h: 52px;
+  --sidenav-w: 232px;
+  --sidenav-w-collapsed: 56px;
+  --content-max: 1600px;
+}
+
+/* ================= DARK (mặc định — phòng điều khiển) ================= */
+:root,
+[data-theme='dark'] {
+  --bg: #0b0e13;
+  --bg-grid: rgba(255, 255, 255, 0.022);
+  --surface: #11151c;
+  --surface-2: #161b24;
+  --surface-3: #1c232e;
+  --surface-inset: #0d1117;
+  --border: #222b38;
+  --border-strong: #334053;
+  --text: #e9eef5;
+  --text-2: #a9b4c4;
+  --text-3: #7a879b;
+
+  /* Màu nhấn — signal amber */
+  --accent: #ff8a3c;
+  --accent-hover: #ff9e5e;
+  --accent-press: #f07a2c;
+  --accent-ink: #1d0e04; /* chữ trên nền accent */
+  --accent-text: #ffb27d; /* chữ accent trên bề mặt tối (AA) */
+  --accent-soft: rgba(255, 138, 60, 0.13);
+  --accent-line: rgba(255, 138, 60, 0.38);
+
+  /* Trạng thái — cố định ngữ nghĩa */
+  --ok: #3ecf8e;
+  --ok-bg: rgba(62, 207, 142, 0.12);
+  --ok-line: rgba(62, 207, 142, 0.38);
+  --ok-fg: #7ce4b5;
+  --warn: #f3b83f;
+  --warn-bg: rgba(243, 184, 63, 0.12);
+  --warn-line: rgba(243, 184, 63, 0.38);
+  --warn-fg: #f7cd78;
+  --danger: #ff6464;
+  --danger-bg: rgba(255, 100, 100, 0.12);
+  --danger-line: rgba(255, 100, 100, 0.4);
+  --danger-fg: #ff9494;
+  --info: #64a9ff;
+  --info-bg: rgba(100, 169, 255, 0.12);
+  --info-line: rgba(100, 169, 255, 0.38);
+  --info-fg: #94c2ff;
+  --idle: #8d99ac;
+  --idle-bg: rgba(141, 153, 172, 0.12);
+  --idle-line: rgba(141, 153, 172, 0.34);
+  --idle-fg: #aab5c6;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.4);
+  --shadow-pop: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border);
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --scrim: rgba(4, 6, 9, 0.68);
+  --selection: rgba(255, 138, 60, 0.32);
+}
+
+/* ================= LIGHT ================= */
+[data-theme='light'] {
+  --bg: #eef1f5;
+  --bg-grid: rgba(15, 30, 50, 0.03);
+  --surface: #ffffff;
+  --surface-2: #f4f6f9;
+  --surface-3: #e9edf3;
+  --surface-inset: #f7f9fb;
+  --border: #d7dee8;
+  --border-strong: #b8c4d4;
+  --text: #16202e;
+  --text-2: #44546a;
+  --text-3: #64748b;
+
+  --accent: #e8722a;
+  --accent-hover: #d9641d;
+  --accent-press: #c25715;
+  --accent-ink: #fff8f2;
+  --accent-text: #a84708;
+  --accent-soft: rgba(232, 114, 42, 0.1);
+  --accent-line: rgba(232, 114, 42, 0.45);
+
+  --ok: #12855a;
+  --ok-bg: #e3f5ec;
+  --ok-line: #9bd4bb;
+  --ok-fg: #0c6644;
+  --warn: #9a6207;
+  --warn-bg: #fbf1dc;
+  --warn-line: #e0c078;
+  --warn-fg: #7a4d05;
+  --danger: #cf2f2f;
+  --danger-bg: #fbe8e8;
+  --danger-line: #e5a6a6;
+  --danger-fg: #a52222;
+  --info: #1a62c4;
+  --info-bg: #e6effc;
+  --info-line: #a4c2ec;
+  --info-fg: #154f9e;
+  --idle: #5f6b7c;
+  --idle-bg: #eceff4;
+  --idle-line: #c0c9d6;
+  --idle-fg: #4a5568;
+
+  --shadow-sm: 0 1px 2px rgba(20, 35, 60, 0.08);
+  --shadow-md: 0 4px 14px rgba(20, 35, 60, 0.12);
+  --shadow-pop: 0 12px 34px rgba(20, 35, 60, 0.2), 0 0 0 1px var(--border);
+  --ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --scrim: rgba(15, 25, 40, 0.45);
+  --selection: rgba(232, 114, 42, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 1ms;
+    --dur-2: 1ms;
+  }
+}
