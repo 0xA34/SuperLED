@@ -10,6 +10,9 @@ import { errors, toast } from './parts/tail';
 import { devices } from './parts/devices';
 import { pairing } from './parts/pairing';
 import { media } from './parts/media';
+import { playlists } from './parts/playlists';
+import { schedules } from './parts/schedules';
+import { releases } from './parts/releases';
 
 export const vi = {
   app,
@@ -26,6 +29,9 @@ export const vi = {
   devices,
   pairing,
   media,
+  playlists,
+  schedules,
+  releases,
   errors,
   toast,
 } as const;

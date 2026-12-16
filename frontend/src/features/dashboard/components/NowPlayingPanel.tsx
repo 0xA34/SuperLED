@@ -5,6 +5,9 @@ import { DeviceStatusBadge, StatusBadge } from '@/shared/ui/StatusBadge';
 import { EmptyState, SkeletonText } from '@/shared/ui/States';
 import { InfoNote } from '@/shared/ui/WorkflowBadges';
 import type { DeviceDto } from '@/features/devices/types';
+import type { DeviceEnginePick } from '../aggregate';
+import { t as tr } from '@/shared/i18n';
+import type { ResolveResult } from '@/shared/schedule-engine';
 import { IconWifiOff, IconInfo } from '@/shared/ui/icons/status';
 import { IconChevronRight, IconPlay } from '@/shared/ui/icons/actions';
 
@@ -14,20 +17,28 @@ import { IconChevronRight, IconPlay } from '@/shared/ui/icons/actions';
  *   vs "Thực phát (Box báo)" = currentPlayback do Box gửi trong heartbeat.
  * - Box Offline vẫn giữ giá trị cuối + thời điểm báo (NT-04).
  */
+function engineSourceKey(source: ResolveResult['reason']['source']): string {
+  return `schedules.preview.source.${source}`;
+}
+
 export function NowPlayingPanel({
   devices,
+  picks,
   unitName,
   timezone,
   loading,
   now,
 }: {
   devices: DeviceDto[];
+  /** Kết quả engine chọn nội dung cho từng thiết bị tại thời điểm xét (C5). */
+  picks: DeviceEnginePick[];
   unitName: (unitId: string) => string;
   timezone: string;
   loading: boolean;
   now: number;
 }) {
   const active = devices.filter((d) => !d.isRevoked);
+  const pickByDevice = new Map(picks.map((p) => [p.deviceId, p.result]));
   return (
     <section aria-label={t('dashboard.currentPlaying')} className="panel flex flex-col">
       <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
@@ -86,6 +97,8 @@ export function NowPlayingPanel({
                     </div>
                   </div>
 
+                  <EngineExpectedLine result={pickByDevice.get(d.id)} />
+
                   <p className="mt-2 flex items-center gap-1.5 text-2xs tnum">
                     {d.isOnline ? (
                       <span className="text-ink-3">{t('dashboard.lastReported', { time: pb ? `${formatDateTime(pb.reportedAt, timezone, true)}` : '—' })}</span>
@@ -114,6 +127,38 @@ export function NowPlayingPanel({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** Dòng "Lịch dự kiến (engine)": nội dung engine chọn tại thời điểm xét + lý do có cấu trúc. */
+function EngineExpectedLine({ result }: { result: ResolveResult | undefined }) {
+  if (!result) return null;
+  const reasonText = tr(result.reason.key, result.reason.params ?? {});
+  const tone =
+    result.reason.source === 'SCHEDULE'
+      ? 'text-accent-text'
+      : result.reason.source === 'DEFAULT'
+        ? 'text-info-fg'
+        : result.reason.source === 'PENDING_INTEGRATION'
+          ? 'text-warn-fg'
+          : 'text-ink-3';
+  return (
+    <div className="mt-1.5 rounded-sm border border-dashed border-line bg-inset/40 px-2 py-1.5">
+      <p className="text-2xs uppercase tracking-wide text-ink-3">{t('dashboard.engineExpected')}</p>
+      <p className={`mt-0.5 flex flex-wrap items-center gap-1.5 text-xs ${tone}`}>
+        <StatusBadge tone={result.reason.source === 'SCHEDULE' ? 'accent' : result.reason.source === 'DEFAULT' ? 'info' : 'warn'} size="sm">
+          {tr(engineSourceKey(result.reason.source))}
+        </StatusBadge>
+        <span className="min-w-0 flex-1 truncate" title={reasonText}>
+          {result.kind === 'PLAYLIST'
+            ? tr('schedules.preview.mediaList', { count: result.mediaIds.length, names: result.mediaIds.slice(0, 2).join(', ') })
+            : result.text ?? ''}
+        </span>
+      </p>
+      <p className="mt-0.5 truncate text-2xs text-ink-3" title={reasonText}>
+        {reasonText}
+      </p>
+    </div>
   );
 }
 

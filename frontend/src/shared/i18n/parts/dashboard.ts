@@ -60,5 +60,7 @@ export const dashboard = {
     mediaTotal: '{{count}} tệp media trong kho',
     ofTotal: 'trên tổng {{total}}',
     schedulesNow: '{{count}} khung giờ đang hiệu lực lúc này',
+    engineBreakdown: '{{schedules}} theo lịch · {{defaults}} mặc định · {{pending}} chờ tích hợp',
   },
+  engineExpected: 'Lịch dự kiến (engine chọn nội dung)',
 } as const;

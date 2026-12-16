@@ -5,6 +5,9 @@ import { deviceHandlers } from './devices';
 import { pairingHandlers } from './pairing';
 import { mediaHandlers } from './media';
 import { incidentHandlers } from './incidents';
+import { playlistHandlers } from './playlists';
+import { scheduleHandlers } from './schedules';
+import { releaseHandlers } from './releases';
 
 /** Đăng ký tất cả handler MSW. */
 export const handlers = [
@@ -15,4 +18,7 @@ export const handlers = [
   ...pairingHandlers,
   ...mediaHandlers,
   ...incidentHandlers,
+  ...playlistHandlers,
+  ...scheduleHandlers,
+  ...releaseHandlers,
 ];

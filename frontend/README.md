@@ -138,9 +138,9 @@ Seed demo: `u-hcm` bật tất cả; `u-hcm-q1` bật `announcements` + `downloa
 | NT-03 | 2 Box trùng tên, mã dùng lại/hết hạn bị từ chối, 2 lần duyệt đồng thời chỉ 1 liên kết | `features/pairing/pairing.integration.test.ts` (9 ca qua MSW) | ✅ GĐ2 |
 | NT-04 | Rút mạng Box sau heartbeat → Offline ≤ 40s, giữ dữ liệu cuối; thu hồi khi offline → "Chờ thiết bị xác nhận"; Box nối lại → hàng chờ ghép | `mocks/simulator/deviceSimulator.ts` (heartbeat 15–30s; Offline khi quá 35s từ last_seen; quét 5s), `shared/lib/deviceStatus.ts (+test)`, nút DEV "Mô phỏng: rút mạng" trong Drawer thiết bị | ✅ GĐ2 |
 | NT-06 | Đơn vị A không đọc được thiết bị/file của B (kiểm tra phía "server" mock) | `mocks/handlers/helpers.ts` (`requireWritableUnit`, 404 ngoài phạm vi đọc), `pairing.integration.test.ts`, `media.integration.test.ts` | ✅ GĐ2 |
-| BE-09 | Playlist | GĐ3 | ⏳ |
-| FE-04 / mục 2.3 | Lịch phát, logic chọn lịch | GĐ3 | ⏳ |
-| VH-06 | So sánh, duyệt, phát hành | GĐ3 | ⏳ |
+| BE-09 | Playlist | `features/playlists`, `mocks/handlers/playlists.ts` | ✅ GĐ3 |
+| FE-04 / mục 2.3 | Lịch phát, logic chọn lịch | `features/schedules`, `shared/schedule-engine` | ✅ GĐ3 |
+| VH-06 | So sánh, duyệt, phát hành | `features/releases`, `mocks/handlers/releases.ts` | 🚧 GĐ3 — mock, còn giới hạn nêu bên dưới |
 | VH-05 | Thông báo tức thời | GĐ4 | ⏳ |
 | mục 3.3 | Cấu hình màn hình LED | GĐ4 | ⏳ |
 | VH-01 | Cảnh báo sự cố | GĐ4 | ⏳ |
@@ -148,7 +148,7 @@ Seed demo: `u-hcm` bật tất cả; `u-hcm-q1` bật `announcements` + `downloa
 | VH-03 | Báo cáo lượt phát | GĐ4 | ⏳ |
 | VH-07 | Chính sách tải | GĐ4 | ⏳ |
 | FE-05 / BE-05 | Đơn vị & người dùng | GĐ4 | ⏳ |
-| NT-02 | Logic chọn lịch (ví dụ 08:00–17:00 vs 09:00–09:15, qua đêm 22:00–02:00) | GĐ3 | ⏳ |
+| NT-02 | Logic chọn lịch (ví dụ 08:00–17:00 vs 09:00–09:15, qua đêm 22:00–02:00) | `features/schedules/schedules.integration.test.ts` | ✅ GĐ3 |
 
 ## Xem thử GĐ2 — kịch bản theo vai trò
 
@@ -180,3 +180,12 @@ Seed demo: `u-hcm` bật tất cả; `u-hcm-q1` bật `announcements` + `downloa
 - **GĐ3**: Playlist · Lịch phát (kèm logic chọn lịch + test) · Phát hành/so sánh/duyệt.
 - **GĐ4**: Thông báo tức thời · Cấu hình màn hình · Cảnh báo sự cố · Player Simulator · Báo cáo · Chính sách tải · Đơn vị & người dùng · Nhật ký.
 - **GĐ5**: Hoàn thiện trạng thái rỗng/lỗi/tải, bàn phím, responsive, README đầy đủ, rà soát cuối.
+
+## Tiến độ GĐ3 — playlist, lịch và phát hành
+
+- `/playlists` và `/playlists/:playlistId`: tạo/sửa playlist, kéo thả, kiểm tra media và liên kết đang sử dụng.
+- `/schedules`: danh sách, lịch tuần, dòng thời gian theo Box, xem trước nội dung, nội dung mặc định; logic múi giờ, qua đêm, ưu tiên và xung đột nằm trong `src/shared/schedule-engine/`.
+- `/releases`: chọn đơn vị, xem chênh lệch và lỗi/cảnh báo, gửi duyệt, duyệt độc lập, từ chối có lý do và xác nhận phát hành. Nháp/Box thay đổi sau duyệt bị chặn; bản phát hành có ảnh chụp riêng. Bảng Box hiển thị các phiên bản đã giao/đã nhận/đang hoạt động từ dữ liệu thiết bị.
+- Ví dụ: `hcm.admin` gửi duyệt HCM; `superadmin` duyệt; quay lại `hcm.admin` để phát hành. `op.hcm` không được phát hành toàn đơn vị; `op.q1` có quyền toàn đơn vị Q1 nhưng seed có xung đột lịch cần xử lý trước.
+- Kiểm tra: `npm run lint`, `npm run build`, `npx vitest run`. Bộ kiểm thử gồm NT-02 và các ca duyệt độc lập, đổi nháp hoặc thêm Box sau duyệt.
+- **Còn giới hạn:** mô phỏng chưa thực thi chính sách khung giờ tải hoặc giới hạn băng thông (NT-13/VH-07 thuộc GĐ4). Trang phát hành hiển thị tiến độ mô phỏng, thao tác lỗi/tải lại trong DEV và tối đa 20 bản phát hành gần nhất. Các phần GĐ4 vẫn là placeholder. Dữ liệu và phát hành là MSW trong bộ nhớ, không phải backend hay Box thật.

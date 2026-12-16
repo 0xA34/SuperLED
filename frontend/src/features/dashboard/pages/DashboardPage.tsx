@@ -14,8 +14,9 @@ import { DEVICE_SCAN_INTERVAL_MS } from '@/shared/config/realtime';
 import { useDevicesQuery } from '@/features/devices/hooks';
 import { useMediaQuery } from '@/features/media/hooks';
 import { usePendingPairingsQuery } from '@/features/pairing/hooks';
-import { useOpenIncidentsQuery, useScheduleSlotsQuery } from '../hooks';
+import { useOpenIncidentsQuery, useSchedulesForEngineQuery, useDashboardPlaylistsQuery } from '../hooks';
 import { aggregateDashboard } from '../aggregate';
+import { joinPlaylistsWithMedia } from '@/shared/lib/schedule-adapt';
 import { DeviceStatusChart } from '../components/DeviceStatusChart';
 import { StorageByUnitChart } from '../components/StorageByUnitChart';
 import { NowPlayingPanel } from '../components/NowPlayingPanel';
@@ -40,7 +41,8 @@ export default function DashboardPage() {
   const mediaQ = useMediaQuery();
   const pendingQ = usePendingPairingsQuery(pairPerm.allowed);
   const incidentsQ = useOpenIncidentsQuery();
-  const schedulesQ = useScheduleSlotsQuery();
+  const schedulesQ = useSchedulesForEngineQuery();
+  const playlistsQ = useDashboardPlaylistsQuery();
   const [tick, setTick] = useState(0);
 
   const now = useMemo(() => new Date(), [tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -50,15 +52,19 @@ export default function DashboardPage() {
 
   const agg = useMemo(() => {
     if (!devicesQ.data || !mediaQ.data) return null;
+    const media = mediaQ.data.media;
+    const playlists = joinPlaylistsWithMedia(playlistsQ.data ?? [], media);
     return aggregateDashboard({
       devices: devicesQ.data,
-      media: mediaQ.data.media,
-      schedules: schedulesQ.data ?? [],
+      media,
+      schedules: schedulesQ.data?.schedules ?? [],
+      playlists,
+      contentDefaults: schedulesQ.data?.defaults ?? new Map(),
       units: scope.units,
       visibleUnitIds: scope.visibleUnitIds,
       now,
     });
-  }, [devicesQ.data, mediaQ.data, schedulesQ.data, scope.units, scope.visibleUnitIds, now]);
+  }, [devicesQ.data, mediaQ.data, schedulesQ.data, playlistsQ.data, scope.units, scope.visibleUnitIds, now]);
 
   const unitName = (unitId: string): string => scope.units.find((u) => u.id === unitId)?.name ?? unitId;
   const pendingCount = pairPerm.allowed ? (pendingQ.data ?? []).length : 0;
@@ -70,6 +76,7 @@ export default function DashboardPage() {
     void mediaQ.refetch();
     void incidentsQ.refetch();
     void schedulesQ.refetch();
+    void playlistsQ.refetch();
     if (pairPerm.allowed) void pendingQ.refetch();
     setTick((x) => x + 1);
   };
@@ -144,10 +151,16 @@ export default function DashboardPage() {
             />
             <StatCard
               label={t('dashboard.kpi.activeSchedules')}
-              value={agg.activeSlots}
+              value={agg.activeSchedules}
               tone="accent"
               icon={<IconCalendarClock width={16} height={16} />}
-              sub={t('dashboard.kpi.schedulesNow', { count: agg.activeSlots })}
+              sub={t('dashboard.kpi.engineBreakdown', {
+                schedules: agg.activeSchedules,
+                defaults: agg.defaultContentDevices,
+                pending: agg.pendingIntegrationDevices,
+              })}
+              to="/schedules"
+              ariaLabel={`${t('dashboard.kpi.activeSchedules')}: ${agg.activeSchedules}`}
             />
           </div>
 
@@ -185,7 +198,14 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-            <NowPlayingPanel devices={agg.devices} unitName={unitName} timezone={scope.timezone} loading={false} now={now.getTime()} />
+            <NowPlayingPanel
+              devices={agg.devices}
+              picks={agg.picks}
+              unitName={unitName}
+              timezone={scope.timezone}
+              loading={false}
+              now={now.getTime()}
+            />
             <OpenIncidentsPanel
               incidents={incidentsQ.data ?? []}
               loading={incidentsQ.isLoading}

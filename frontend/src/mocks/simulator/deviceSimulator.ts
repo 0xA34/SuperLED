@@ -2,13 +2,12 @@
  * Bộ mô phỏng thiết bị chạy trong bộ nhớ (không phải WebSocket thật — SRS BE-06, mục 5.2).
  * - Mỗi Box có "mạng" bật/tắt độc lập. Khi có mạng, Box gửi heartbeat mỗi 15–30 giây → cập nhật lastSeen.
  * - Khi tắt mạng, Box ngừng heartbeat → quá OFFLINE_AFTER_MS (35 giây) thì isOnline = false.
- * - Phát sự kiện qua EventEmitter để handler/hook có thể nghe (test, log).
- * - Bật bằng `startSimulator()` một lần từ mocks/browser (chỉ môi trường mock).
+ * - C4 (SRS 3.2): Box online nhận bản đã giao → tải (tiến trình) → kích hoạt. Offline giữ "Đã giao".
+ *   Ca lỗi tải (sai mã băm / thiếu file) → giữ bản cũ đang hoạt động, báo lý do về Web.
  */
 import { HEARTBEAT_MAX_MS, HEARTBEAT_MIN_MS, OFFLINE_AFTER_MS } from '@/shared/config/realtime';
-import { getDb } from '../db';
-import type { SimDeviceState } from '../db/types';
-import { nextId } from '../db';
+import { getDb, nextId } from '../db';
+import type { DeliveryJob, SimDeviceState } from '../db/types';
 
 type Listener = (evt: SimEvent) => void;
 
@@ -16,7 +15,10 @@ export type SimEvent =
   | { type: 'heartbeat'; deviceId: string; at: string }
   | { type: 'went-offline'; deviceId: string; at: string }
   | { type: 'came-online'; deviceId: string; at: string }
-  | { type: 'revoked-returned-to-pairing'; deviceId: string; at: string };
+  | { type: 'revoked-returned-to-pairing'; deviceId: string; at: string }
+  | { type: 'delivery-received'; deviceId: string; version: number; at: string }
+  | { type: 'delivery-activated'; deviceId: string; version: number; at: string }
+  | { type: 'delivery-failed'; deviceId: string; version: number; at: string };
 
 class Emitter {
   private listeners = new Set<Listener>();
@@ -34,9 +36,104 @@ export const deviceSimEvents = new Emitter();
 let timer: ReturnType<typeof setInterval> | null = null;
 let running = false;
 
+/** Thời lượng một pha mô phỏng (ms) — đủ chậm để nhìn thấy tiến trình, đủ nhanh để thử. */
+const RECEIVE_MS = 4_000;
+const ACTIVATE_MS = 1_600;
+
+function newJob(releaseId: string, deviceId: string, version: number, failWith: DeliveryJob['failWith']): DeliveryJob {
+  const now = Date.now();
+  return {
+    releaseId,
+    deviceId,
+    version,
+    phase: 'RECEIVE',
+    startedAt: now,
+    durationMs: RECEIVE_MS,
+    nextAt: now + RECEIVE_MS,
+    failWith,
+  };
+}
+
+/** Bắt đầu giao một bản cho Box đang online (được handler phát hành gọi + khi Box nối mạng lại). */
+export function enqueueDelivery(deviceId: string, version: number, releaseId: string): void {
+  const db = getDb();
+  const state = db.sim.get(deviceId);
+  if (!state || !state.networkUp) return;
+  if (db.deliveryJobs.some((j) => j.deviceId === deviceId)) return;
+  if (state.failedVersion === version) return;
+  db.deliveryJobs.push(newJob(releaseId, deviceId, version, state.failNextDownload ?? null));
+}
+
+/** [MOCK] Đặt ca lỗi tải cho lần giao kế tiếp của Box (thiếu file / sai mã băm). */
+export function simSetFailNextDownload(deviceId: string, mode: 'CHECKSUM_MISMATCH' | 'MISSING_FILE' | null): boolean {
+  const state = getDb().sim.get(deviceId);
+  if (!state) return false;
+  state.failNextDownload = mode;
+  return true;
+}
+
+/** [MOCK] Cho Box thử tải lại phiên bản đã lỗi (xóa dấu lỗi và xếp hàng lại). */
+export function simRetryDelivery(deviceId: string): void {
+  const db = getDb();
+  const state = db.sim.get(deviceId);
+  const device = db.devices.find((d) => d.id === deviceId);
+  if (!state || !device) return;
+  const delivered = device.releaseDeliveredVersion ?? 0;
+  const active = device.releaseActiveVersion ?? 0;
+  state.failedVersion = null;
+  if (delivered > active) {
+    const rel = db.releases.find((r) => r.deliveries.some((x) => x.deviceId === deviceId && x.version === delivered));
+    enqueueDelivery(deviceId, delivered, rel?.id ?? 'rel');
+  }
+}
+
+function progressOf(job: DeliveryJob, now: number): number {
+  const end = job.startedAt + job.durationMs;
+  const total = job.phase === 'RECEIVE' ? RECEIVE_MS : ACTIVATE_MS;
+  const elapsed = Math.min(job.durationMs, Math.max(0, (now - job.startedAt)));
+  void end;
+  return Math.max(0, Math.min(100, Math.round((elapsed / total) * 100)));
+}
+
+export function deliveryProgress(job: DeliveryJob, now: number = Date.now()): number {
+  return progressOf(job, job.pausedAt ?? now);
+}
+
+function failJob(job: DeliveryJob, device: { id: string; unitId: string; name: string }, now: number): void {
+  const db = getDb();
+  const state = db.sim.get(device.id);
+  const at = new Date(now).toISOString();
+  const isChecksum = job.failWith === 'CHECKSUM_MISMATCH';
+  const d = db.devices.find((x) => x.id === device.id);
+  if (d) {
+    d.lastError = {
+      code: isChecksum ? 'CHECKSUM_MISMATCH' : 'DOWNLOAD_FAILED',
+      message: isChecksum
+        ? `Sai mã băm SHA-256 của tệp trong phiên bản ${job.version}. Giữ phiên bản ${d.releaseActiveVersion ?? 0} đang hoạt động.`
+        : `Thiếu tệp trong phiên bản ${job.version}. Giữ phiên bản ${d.releaseActiveVersion ?? 0} đang hoạt động.`,
+      at,
+      version: job.version,
+    };
+  }
+  if (state) {
+    state.failedVersion = job.version;
+    state.failNextDownload = null; // ca lỗi một lần — lần tải lại sẽ thành công
+  }
+  db.deviceEvents.unshift({
+    id: nextId('ev'),
+    deviceId: device.id,
+    at,
+    type: 'SYNC_FAIL',
+    version: job.version,
+    message: isChecksum ? 'Sai mã băm SHA-256' : 'Thiếu tệp khi tải',
+  });
+  deviceSimEvents.emit({ type: 'delivery-failed', deviceId: device.id, version: job.version, at });
+}
+
 function tick(): void {
   const db = getDb();
   const now = Date.now();
+
   // Box đã bị thu hồi: khi có mạng trở lại và tới giờ liên lạc, token bị từ chối →
   // Box rời danh sách thiết bị và xuất hiện lại ở hàng chờ ghép (SRS 3.1, NT-04).
   for (const device of [...db.devices]) {
@@ -48,6 +145,7 @@ function tick(): void {
     const idx = db.devices.findIndex((d) => d.id === device.id);
     if (idx >= 0) db.devices.splice(idx, 1);
     db.sim.delete(device.id);
+    db.deliveryJobs = db.deliveryJobs.filter((j) => j.deviceId !== device.id);
     db.pairingSessions.push({
       id: nextId('pair'),
       code: '837461',
@@ -78,6 +176,16 @@ function tick(): void {
         state.nextHeartbeatAt = now + HEARTBEAT_MIN_MS + Math.random() * (HEARTBEAT_MAX_MS - HEARTBEAT_MIN_MS);
         deviceSimEvents.emit({ type: 'heartbeat', deviceId: device.id, at: device.lastSeen });
       }
+      // Box có mạng và còn bản đã giao chưa nhận → bắt đầu/tiếp tục tải.
+      const delivered = device.releaseDeliveredVersion ?? 0;
+      const received = device.releaseReceivedVersion ?? 0;
+      if (delivered > received && state.failedVersion !== delivered) {
+        const hasJob = db.deliveryJobs.some((j) => j.deviceId === device.id);
+        if (!hasJob) {
+          const rel = db.releases.find((r) => r.deliveries.some((x) => x.deviceId === device.id && x.version === delivered));
+          enqueueDelivery(device.id, delivered, rel?.id ?? 'rel');
+        }
+      }
     } else {
       // Mất mạng: không có heartbeat → quá ngưỡng thì đánh dấu offline.
       const last = device.lastSeen ? Date.parse(device.lastSeen) : 0;
@@ -88,9 +196,51 @@ function tick(): void {
       }
     }
   }
+
+  // C4 — tiến trình giao bản: tải (RECEIVE) → nhận → kích hoạt (ACTIVATE).
+  for (const job of [...db.deliveryJobs]) {
+    const device = db.devices.find((d) => d.id === job.deviceId);
+    const state = db.sim.get(job.deviceId);
+    if (!device || !state) {
+      db.deliveryJobs = db.deliveryJobs.filter((j) => j !== job);
+      continue;
+    }
+    if (!state.networkUp) {
+      job.pausedAt ??= now;
+      continue;
+    }
+    if (job.pausedAt !== undefined) {
+      const pauseDuration = Math.max(0, now - job.pausedAt);
+      job.startedAt += pauseDuration;
+      job.nextAt += pauseDuration;
+      delete job.pausedAt;
+    }
+    if (now < job.nextAt) continue;
+
+    if (job.phase === 'RECEIVE') {
+      if (job.failWith) {
+        failJob(job, device, now);
+        db.deliveryJobs = db.deliveryJobs.filter((j) => j !== job);
+        continue;
+      }
+      device.releaseReceivedVersion = job.version;
+      db.deviceEvents.unshift({ id: nextId('ev'), deviceId: device.id, at: new Date(now).toISOString(), type: 'SYNC_OK', version: job.version, message: 'Đã nhận đủ tệp và đúng mã băm' });
+      deviceSimEvents.emit({ type: 'delivery-received', deviceId: device.id, version: job.version, at: new Date(now).toISOString() });
+      job.phase = 'ACTIVATE';
+      job.startedAt = now;
+      job.durationMs = ACTIVATE_MS;
+      job.nextAt = now + ACTIVATE_MS;
+    } else {
+      device.releaseActiveVersion = job.version;
+      if (device.lastError && (device.lastError.version ?? 0) <= job.version) device.lastError = null;
+      db.deviceEvents.unshift({ id: nextId('ev'), deviceId: device.id, at: new Date(now).toISOString(), type: 'SYNC_OK', version: job.version, message: 'Đã kích hoạt phiên bản mới' });
+      deviceSimEvents.emit({ type: 'delivery-activated', deviceId: device.id, version: job.version, at: new Date(now).toISOString() });
+      db.deliveryJobs = db.deliveryJobs.filter((j) => j !== job);
+    }
+  }
 }
 
-export function startSimulator(intervalMs = 2_000): void {
+export function startSimulator(intervalMs = 1_000): void {
   if (running) return;
   running = true;
   timer = setInterval(tick, intervalMs);
@@ -108,11 +258,20 @@ export function setDeviceNetwork(deviceId: string, up: boolean): boolean {
   const state = db.sim.get(deviceId);
   if (!state) return false;
   state.networkUp = up;
+  const job = db.deliveryJobs.find((item) => item.deviceId === deviceId);
+  if (job && !up) job.pausedAt ??= Date.now();
+  if (job && up && job.pausedAt !== undefined) {
+    const pausedFor = Math.max(0, Date.now() - job.pausedAt);
+    job.startedAt += pausedFor;
+    job.nextAt += pausedFor;
+    delete job.pausedAt;
+  }
   const device = db.devices.find((d) => d.id === deviceId);
   if (!device) return false;
   if (up) {
     // Có mạng trở lại → heartbeat ngay lập tức (Box kết nối lại với khoảng chờ tăng dần, AD-01).
     state.nextHeartbeatAt = Date.now();
+    state.failedVersion = null; // tải lại khi có mạng (SRS 3.2)
     if (!device.isOnline) {
       device.lastSeen = new Date().toISOString();
       device.isOnline = true;

@@ -60,7 +60,7 @@ export function OpenIncidentsPanel({
                   <p className="text-xs font-medium text-ink">
                     {inc.deviceName} <span className="font-normal text-ink-3">· {unitName(inc.unitId)}</span>
                   </p>
-                  <p className="mt-0.5 text-xs text-ink-2">{inc.message}</p>
+                  <p className="mt-0.5 text-xs text-ink-2">{inc.detail}</p>
                   <p className="mt-1 text-2xs text-ink-3 tnum">
                     {formatDateTime(inc.startedAt, timezone, true)} · {formatAgo(inc.startedAt, now)}
                   </p>

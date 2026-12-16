@@ -13,6 +13,7 @@ import { handlers } from '@/mocks/handlers';
 import { getDb, resetDb } from '@/mocks/db';
 import { DEMO_PASSWORD } from '@/mocks/db/seed';
 import { startMediaWorker, stopMediaWorker } from '@/mocks/simulator/mediaQueue';
+import { buildMediaUsage } from '@/mocks/db/seed-usage';
 
 const server = setupServer(...handlers);
 beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
@@ -167,7 +168,8 @@ describe('FE-03 · Media — tích hợp qua MSW', () => {
   it('xóa media đang được phiên bản hiệu lực dùng → physicalDeleteDelayed = true', async () => {
     const token = await login('superadmin');
     const db = getDb();
-    const used = db.media.find((m) => (db.mediaUsage.get(m.id) ?? []).some((u) => u.kind === 'RELEASE' && u.effective));
+    const usageMap = buildMediaUsage(db.playlists, db.releases, db.units);
+    const used = db.media.find((m) => (usageMap.get(m.id) ?? []).some((u) => u.kind === 'RELEASE' && u.effective));
     expect(used).toBeTruthy();
     const r = await call('DELETE', `/media/${used!.id}`, token);
     expect(r.status).toBe(200);

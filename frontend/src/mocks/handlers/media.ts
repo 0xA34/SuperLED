@@ -13,6 +13,7 @@ import { chaosGuard, ctxReadableUnits, ctxWritableUnits, requirePermission, type
 import { validateUploadFile, isSimulatedCorrupt } from '@/shared/lib/upload';
 import { validateExpiryInput } from '@/shared/lib/expiry';
 import { enqueueMediaJob, listMediaJobs } from '../simulator/mediaQueue';
+import { buildMediaUsage } from '../db/seed-usage';
 import type { MediaFile } from '@/shared/types/domain';
 import type { MockUser } from '../db/types';
 
@@ -52,7 +53,8 @@ export const mediaHandlers = [
       if (!m || !ctxReadableUnits(ctx).has(m.unitId)) {
         return errorResponse(404, 'NOT_FOUND', 'Không tìm thấy tệp trong phạm vi của bạn.');
       }
-      return jsonResponse({ media: m, usage: db.mediaUsage.get(m.id) ?? [] });
+      const usage = buildMediaUsage(db.playlists, db.releases, db.units).get(m.id) ?? [];
+      return jsonResponse({ media: m, usage });
     });
   }),
 
@@ -175,11 +177,10 @@ export const mediaHandlers = [
       if (!ctxWritableUnits(ctx).has(m.unitId)) {
         return errorResponse(403, 'UNIT_OUT_OF_SCOPE', 'Đơn vị sở hữu nằm ngoài phạm vi được cấp.');
       }
-      const usage = db.mediaUsage.get(m.id) ?? [];
+      const usage = buildMediaUsage(db.playlists, db.releases, db.units).get(m.id) ?? [];
       const effectiveUse = usage.some((u) => (u.kind === 'RELEASE' && u.effective) || u.kind === 'PLAYLIST');
       db.media.splice(idx, 1);
       db.mediaJobs.delete(m.id);
-      db.mediaUsage.delete(m.id);
       addAudit({ at: new Date().toISOString(), actorType: 'USER', actorId: ctx.user.id, actorName: ctx.user.username, unitId: m.unitId, action: 'MEDIA_DELETED', targetType: 'MEDIA', targetId: m.id, targetName: m.name, result: 'SUCCESS', detail: effectiveUse ? 'Xóa vật lý bị trì hoãn' : undefined });
       return jsonResponse({ deleted: true, physicalDeleteDelayed: effectiveUse });
     });

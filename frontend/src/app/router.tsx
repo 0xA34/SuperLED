@@ -16,6 +16,10 @@ const DevicesPage = lazy(() => import('@/features/devices/pages/DevicesPage'));
 const DeviceDetailPage = lazy(() => import('@/features/devices/pages/DeviceDetailPage'));
 const PairingPage = lazy(() => import('@/features/pairing/pages/PairingPage'));
 const MediaPage = lazy(() => import('@/features/media/pages/MediaPage'));
+const PlaylistsPage = lazy(() => import('@/features/playlists/pages/PlaylistsPage'));
+const PlaylistEditorPage = lazy(() => import('@/features/playlists/pages/PlaylistEditorPage'));
+const ReleasesPage = lazy(() => import('@/features/releases/pages/ReleasesPage'));
+const SchedulesPage = lazy(() => import('@/features/schedules/pages/SchedulesPage'));
 
 function NotFoundPage() {
   const navigate = useNavigate();
@@ -78,9 +82,10 @@ export function AppRouter() {
             <Route path="devices/:deviceId" element={<RequirePermission permission="devices.view"><DeviceDetailPage /></RequirePermission>} />
             <Route path="devices/pair" element={<RequirePermission permission="devices.pair"><PairingPage /></RequirePermission>} />
             <Route path="media" element={<RequirePermission permission="media.view"><MediaPage /></RequirePermission>} />
-            <Route path="playlists" element={<RequirePermission permission="playlists.view"><StagePlaceholder code="BE-09" title={t('nav.playlists')} /></RequirePermission>} />
-            <Route path="schedules" element={<RequirePermission permission="schedules.view"><StagePlaceholder code="FE-04" title={t('nav.schedules')} /></RequirePermission>} />
-            <Route path="releases" element={<RequirePermission permission="releases.view"><StagePlaceholder code="VH-06 · BE-09" title={t('nav.releases')} /></RequirePermission>} />
+            <Route path="playlists" element={<RequirePermission permission="playlists.view"><PlaylistsPage /></RequirePermission>} />
+            <Route path="playlists/:playlistId" element={<RequirePermission permission="playlists.view"><PlaylistEditorPage /></RequirePermission>} />
+            <Route path="schedules" element={<RequirePermission permission="schedules.view"><SchedulesPage /></RequirePermission>} />
+            <Route path="releases" element={<RequirePermission permission="releases.view"><ReleasesPage /></RequirePermission>} />
             <Route
               path="announcements"
               element={

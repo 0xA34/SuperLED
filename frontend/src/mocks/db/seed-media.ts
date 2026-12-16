@@ -2,7 +2,7 @@
  * Fixture kho media, sự cố, nhật ký thiết bị, lịch phát mô phỏng (GĐ2).
  * Dữ liệu minh họa — không phải dữ liệu nghiệp vụ thật của khách hàng nào.
  */
-import type { DeviceEvent, Incident, MediaFile, MediaOutput, ScheduleSlot } from '@/shared/types/domain';
+import type { DeviceEvent, Incident, MediaFile, MediaOutput } from '@/shared/types/domain';
 
 const now = Date.now();
 const iso = (offsetMs: number): string => new Date(now + offsetMs).toISOString();
@@ -186,21 +186,5 @@ export function buildDeviceEvents(): DeviceEvent[] {
     { id: 'ev-13', deviceId: 'dev-dn-1', at: iso(-3 * HOUR), type: 'SYNC_OK', version: 6 },
     { id: 'ev-14', deviceId: 'dev-hn-2', at: iso(-2 * DAY), type: 'OFFLINE' },
     { id: 'ev-15', deviceId: 'dev-hn-2', at: iso(-2 * DAY - 5 * MIN), type: 'SYNC_OK', version: 3 },
-  ];
-}
-
-/**
- * Lịch phát mô phỏng tối giản (chỉ để Dashboard đếm "lịch đang phát" theo phạm vi).
- * Engine chọn lịch thật thuộc GĐ3 — dữ liệu ở đây cố ý đơn giản, rõ ràng.
- */
-export function buildSchedules(): ScheduleSlot[] {
-  return [
-    { id: 'sch-1', unitId: 'u-hcm', name: 'Chuẩn sảnh (08:00–17:00)', startMin: 8 * 60, endMin: 17 * 60, days: [1, 2, 3, 4, 5] },
-    { id: 'sch-2', unitId: 'u-hcm', name: 'Sự kiện tối (18:00–22:00)', startMin: 18 * 60, endMin: 22 * 60, days: [1, 2, 3, 4, 5, 6, 7] },
-    { id: 'sch-3', unitId: 'u-hcm-q1', name: 'Bản tin sáng (06:00–12:00)', startMin: 6 * 60, endMin: 12 * 60, days: [1, 2, 3, 4, 5, 6] },
-    { id: 'sch-4', unitId: 'u-hcm-q7', name: 'Cổng chào cả ngày', startMin: 5 * 60, endMin: 23 * 60, days: [1, 2, 3, 4, 5, 6, 7] },
-    { id: 'sch-5', unitId: 'u-hn', name: 'Thương hiệu giờ hành chính', startMin: 7 * 60 + 30, endMin: 17 * 60 + 30, days: [1, 2, 3, 4, 5] },
-    { id: 'sch-6', unitId: 'u-dn-sb', name: 'Nhà ga xuyên ngày (05:00–23:00)', startMin: 5 * 60, endMin: 23 * 60, days: [1, 2, 3, 4, 5, 6, 7] },
-    { id: 'sch-7', unitId: 'u-dn', name: 'Trụ sở (08:00–17:00)', startMin: 8 * 60, endMin: 17 * 60, days: [1, 2, 3, 4, 5] },
   ];
 }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchOpenIncidents, fetchScheduleSlots } from './api';
+import { fetchDashboardPlaylists, fetchOpenIncidents, fetchSchedulesAndDefaults } from './api';
 import { DEVICE_SCAN_INTERVAL_MS } from '@/shared/config/realtime';
 
 /** Sự cố đang mở — tự làm mới cùng nhịp quét thiết bị để khối sự cố không lệch trạng thái Online/Offline. */
@@ -13,11 +13,24 @@ export function useOpenIncidentsQuery() {
   });
 }
 
-export function useScheduleSlotsQuery() {
+/** Lịch phát + nội dung mặc định cho engine chọn nội dung (C5). */
+export function useSchedulesForEngineQuery() {
   return useQuery({
-    queryKey: ['schedules', 'slots'],
-    queryFn: ({ signal }) => fetchScheduleSlots(signal),
+    queryKey: ['schedules', 'engine'],
+    queryFn: ({ signal }) => fetchSchedulesAndDefaults(signal),
     refetchInterval: 30_000,
     staleTime: 15_000,
+    placeholderData: (prev) => prev,
+  });
+}
+
+/** Playlist (kèm mediaId) để engine tính nội dung phát. */
+export function useDashboardPlaylistsQuery() {
+  return useQuery({
+    queryKey: ['playlists', 'dashboard'],
+    queryFn: ({ signal }) => fetchDashboardPlaylists(signal),
+    refetchInterval: 30_000,
+    staleTime: 15_000,
+    placeholderData: (prev) => prev,
   });
 }

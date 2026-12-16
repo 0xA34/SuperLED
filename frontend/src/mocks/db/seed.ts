@@ -4,8 +4,9 @@
  */
 import type { Unit, Device, AuditEntry } from '@/shared/types/domain';
 import type { MockDbShape, MockPairingSession, MockUser, SimDeviceState } from './types';
-import { buildDeviceEvents, buildIncidents, buildMedia, buildSchedules } from './seed-media';
-import { buildMediaUsage } from './seed-usage';
+import { buildDeviceEvents, buildIncidents, buildMedia } from './seed-media';
+import { buildContentDefaults, buildPlaylists, buildSchedules } from './seed-g3';
+import { buildReleaseSeed } from './seed-releases';
 
 export const DEMO_PASSWORD = 'Demo@2026';
 
@@ -279,9 +280,15 @@ function buildSimStates(devices: Device[]): Map<string, SimDeviceState> {
 }
 
 export function buildDb(): MockDbShape {
+  const units = buildUnits();
   const devices = buildDevices();
+  const media = buildMedia();
+  const schedules = buildSchedules();
+  const playlists = buildPlaylists();
+  const contentDefaults = buildContentDefaults();
+  const releaseSeed = buildReleaseSeed({ units, schedules, playlists, media, contentDefaults, devices });
   return {
-    units: buildUnits(),
+    units,
     users: buildUsers(),
     devices,
     pairingSessions: buildPairingSessions(),
@@ -289,12 +296,16 @@ export function buildDb(): MockDbShape {
     sessions: new Map(),
     captchas: new Map(),
     loginAttempts: new Map(),
-    media: buildMedia(),
+    media,
     mediaJobs: new Map(),
-    mediaUsage: buildMediaUsage(),
     incidents: buildIncidents(),
     deviceEvents: buildDeviceEvents(),
-    schedules: buildSchedules(),
     sim: buildSimStates(devices),
+    playlists,
+    schedules,
+    contentDefaults,
+    releases: releaseSeed.releases,
+    draftStates: releaseSeed.draftStates,
+    deliveryJobs: [],
   };
 }

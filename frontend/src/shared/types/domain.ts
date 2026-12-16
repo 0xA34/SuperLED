@@ -4,6 +4,7 @@
  * (đơn vị, người dùng, thiết bị, tính năng) để tránh import vòng giữa các feature.
  */
 import type { Role, ScopeGrant } from '@/shared/auth/permissions';
+import type { ScheduleRule } from '@/shared/schedule-engine';
 
 export type FeatureKey =
   | 'reports' // VH-03 báo cáo lượt phát
@@ -233,14 +234,150 @@ export interface MediaFile {
   expiry: ExpiryWindow | null;
 }
 
-/** Lịch phát mô phỏng tối giản để Dashboard đếm "lịch đang phát" (thay bằng engine thật ở GĐ3). */
-export interface ScheduleSlot {
+/* ------------------------------------------------------------------ */
+/* GĐ3 — Playlist, Lịch phát, Phát hành & phiên bản (BE-09, FE-04, VH-06) */
+/* ------------------------------------------------------------------ */
+
+export type SchedulePriority = 'LOW' | 'MEDIUM' | 'HIGH';
+export type ScheduleScope = 'device' | 'unit';
+
+/**
+ * Lịch phát (BE-09): khung giờ áp cho một thiết bị hoặc cả đơn vị.
+ * Khung [startMin, endMin); endMin <= startMin = qua đêm — thứ/ngày xét theo LÚC BẮT ĐẦU (SRS 2.3).
+ * startMin = endMin bị từ chối (validateSchedule).
+ */
+export interface Schedule {
+  id: string;
+  unitId: string;
+  title: string;
+  scope: ScheduleScope;
+  /** Bắt buộc khi scope = 'device'; phải cùng đơn vị. Lịch đơn vị có deviceId = null. */
+  deviceId: string | null;
+  priority: SchedulePriority;
+  /** Thứ ISO 1..7 (T2..CN); rỗng = mọi ngày. */
+  days: number[];
+  /** Khoảng ngày (YYYY-MM-DD theo tz đơn vị), gồm cả hai đầu. null = không giới hạn. */
+  startDate: string | null;
+  endDate: string | null;
+  startMin: number;
+  endMin: number;
+  playlistId: string;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Một mục trong playlist; `position` duy nhất trong playlist (ràng buộc mục 4). */
+export interface PlaylistItem {
+  id: string;
+  mediaId: string;
+  position: number;
+  /** Thời lượng ảnh (giây) — chỉ ảnh, luôn > 0. Video dùng durationSec của media. */
+  imageDurationSec: number | null;
+}
+
+export interface Playlist {
   id: string;
   unitId: string;
   name: string;
-  /** Phút trong ngày [start, end); end < start = qua đêm. */
-  startMin: number;
-  endMin: number;
-  /** 1 = Thứ Hai … 7 = Chủ Nhật. */
-  days: number[];
+  description: string | null;
+  items: PlaylistItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Nội dung mặc định của đơn vị (SRS 2.3) — dùng khi không có lịch hiệu lực. */
+export interface UnitDefaultContent {
+  playlistId: string | null;
+  text: string | null;
+  updatedAt: string;
+}
+
+/* ---- Phát hành, phiên bản, so sánh, duyệt (VH-06) ---- */
+
+/** Một tệp trong danh mục file của bản phát hành — kích thước + SHA-256 của BẢN THỰC PHÁT + mốc hạn tuyệt đối. */
+export interface ReleaseFileEntry {
+  mediaId: string;
+  name: string;
+  type: MediaType;
+  sizeBytes: number;
+  sha256: string;
+  /** Mốc hạn tuyệt đối (ISO UTC) — null = không giới hạn. */
+  expiryEndAt: string | null;
+  expiryStartAt: string | null;
+}
+
+export interface ReleasePlaylistItemSnapshot {
+  mediaId: string;
+  name: string;
+  type: MediaType;
+  position: number;
+  imageDurationSec: number | null;
+  durationSec: number;
+}
+
+export interface ReleasePlaylistSnapshot {
+  id: string;
+  name: string;
+  items: ReleasePlaylistItemSnapshot[];
+}
+
+/** Ảnh chụp bất biến của một bản phát hành (mục 4 "Phiên bản phát hành"). */
+export interface ReleaseSnapshot {
+  unitId: string;
+  timezone: string;
+  defaultContent: { playlistId: string | null; text: string | null };
+  /** Bản sao lịch áp cho đơn vị tại thời điểm phát hành (chỉ trường nghiệp vụ, không có mốc tạo/sửa). */
+  schedules: ScheduleRule[];
+  /** Bản sao các playlist được tham chiếu (lịch + mặc định). */
+  playlists: ReleasePlaylistSnapshot[];
+  files: ReleaseFileEntry[];
+  /** Box đích nhận bản này (thiết bị chưa thu hồi của đơn vị) — kèm tên để hiển thị so sánh. */
+  targetDevices: { id: string; name: string }[];
+}
+
+export interface ReleaseDelivery {
+  deviceId: string;
+  deviceName: string;
+  /** Số phiên bản của RIÊNG Box này (tăng riêng từng Box — SRS 3.2). */
+  version: number;
+  deliveredAt: string;
+}
+
+export interface ReleaseRecord {
+  id: string;
+  unitId: string;
+  publishedAt: string;
+  publishedById: string;
+  publishedByName: string;
+  approvedByName: string | null;
+  hash: string;
+  snapshot: ReleaseSnapshot;
+  deliveries: ReleaseDelivery[];
+}
+
+export type ReleaseDraftStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'PUBLISHED';
+
+/** Trạng thái bản nháp/trình duyệt của một đơn vị (nội dung nháp = lịch + playlist + mặc định đang sống). */
+export interface ReleaseDraftState {
+  unitId: string;
+  status: ReleaseDraftStatus;
+  authorId: string;
+  authorName: string;
+  updatedAt: string;
+  submittedAt: string | null;
+  submittedHash: string | null;
+  submittedDeviceIds: string[];
+  approvedAt: string | null;
+  approvedById: string | null;
+  approvedByName: string | null;
+  approvedHash: string | null;
+  /** Phạm vi thiết bị tại thời điểm duyệt — so lại lúc phát hành (lệch → 409). */
+  approvedDeviceIds: string[];
+  rejectedAt: string | null;
+  rejectedByName: string | null;
+  rejectReason: string | null;
+  /** Bản đã phát hành gần nhất của đơn vị (null = chưa từng phát hành). */
+  lastReleaseId: string | null;
+  lastPublishedAt: string | null;
 }

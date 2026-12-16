@@ -8,6 +8,7 @@ import { delay, jsonResponse } from '../lib/delay';
 import { canAccessDevice, ctxReadableUnits } from './helpers';
 import { deriveConnectionState } from '@/shared/lib/deviceStatus';
 import { formatBytes } from '@/shared/lib/format';
+import { describeScheduleShort } from '@/shared/schedule-engine';
 
 export const miscHandlers = [
   http.get('*/api/v1/search', async ({ request }) => {
@@ -33,7 +34,16 @@ export const miscHandlers = [
         .filter((m) => m.name.toLowerCase().includes(q))
         .slice(0, 5)
         .map((m) => ({ id: m.id, name: m.name, sub: `${m.type === 'VIDEO' ? 'Video' : 'Ảnh'} · ${formatBytes(m.sizeBytes)}` }));
-      return jsonResponse({ devices, media, schedules: [] });
+      const schedules = db.schedules
+        .filter((sc) => readable.has(sc.unitId))
+        .filter((sc) => sc.title.toLowerCase().includes(q))
+        .slice(0, 5)
+        .map((sc) => ({
+          id: sc.id,
+          name: sc.title,
+          sub: `${describeScheduleShort(sc)}${sc.enabled ? '' : ' · Đang tắt'}${sc.scope === 'unit' ? ' · Cả đơn vị' : ' · Thiết bị riêng'}`,
+        }));
+      return jsonResponse({ devices, media, schedules });
     });
   }),
 ];

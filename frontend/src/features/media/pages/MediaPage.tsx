@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Page, PageHeader } from '@/shared/ui/Page';
 import { Button } from '@/shared/ui/Button';
 import { Input, Select, Segmented } from '@/shared/ui/Field';
@@ -33,7 +34,13 @@ export default function MediaPage() {
   const [filter, setFilter] = useState<MediaFilter>(EMPTY_MEDIA_FILTER);
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [focusId, setFocusId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const focusId = params.get('focus');
+  const setFocusId = (id: string | null) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set('focus', id); else next.delete('focus');
+    setParams(next, { replace: true });
+  };
 
   const nowMs = Date.now();
   const inScope = useMemo(() => (mediaQ.data?.media ?? []).filter((m) => scope.visibleUnitIds.has(m.unitId)), [mediaQ.data, scope.visibleUnitIds]);

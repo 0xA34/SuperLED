@@ -6,10 +6,13 @@ import type {
   DeviceEvent,
   Incident,
   MediaFile,
-  MediaUsagePlace,
   PairingSession,
-  ScheduleSlot,
+  Playlist,
+  ReleaseDraftState,
+  ReleaseRecord,
+  Schedule,
   Unit,
+  UnitDefaultContent,
   UserAccount,
 } from '@/shared/types/domain';
 
@@ -55,12 +58,33 @@ export interface MediaJob {
   failReason: 'CORRUPT_FILE' | 'EMPTY_FILE' | 'TRANSCODE_FAILED' | null;
 }
 
-/** Trạng thái "mạng" mô phỏng của Box (chỉ phía mock — dùng cho NT-04). */
+/** Tác vụ giao bản phát hành cho một Box (mô phỏng: nhận đủ file → kích hoạt — SRS 3.2). */
+export interface DeliveryJob {
+  releaseId: string;
+  deviceId: string;
+  version: number;
+  phase: 'RECEIVE' | 'ACTIVATE';
+  /** Mốc bắt đầu tải (ms) để tính tiến trình trên Web. */
+  startedAt: number;
+  /** Thời lượng một pha (ms). */
+  durationMs: number;
+  /** Kết thúc pha hiện tại. */
+  nextAt: number;
+  failWith: 'CHECKSUM_MISMATCH' | 'MISSING_FILE' | null;
+  /** Thời điểm tạm dừng do mất mạng. */
+  pausedAt?: number;
+}
+
+/** Trạng thái "mạng" mô phỏng của Box (chỉ phía mock — dùng cho NT-04, C4). */
 export interface SimDeviceState {
   networkUp: boolean;
   nextHeartbeatAt: number;
   /** Khi thiết bị đã bị thu hồi: mốc thời điểm Box liên lạc lại (token bị từ chối → quay về hàng chờ ghép). */
   revokedContactAt?: number;
+  /** Ca lỗi tải kế tiếp được mô phỏng (thiếu file / sai mã băm). */
+  failNextDownload?: 'CHECKSUM_MISMATCH' | 'MISSING_FILE' | null;
+  /** Phiên bản tải lỗi gần nhất — không tự thử lại cho tới khi Box có mạng trở lại. */
+  failedVersion?: number | null;
 }
 
 export interface MockDbShape {
@@ -75,11 +99,16 @@ export interface MockDbShape {
   /* --- GĐ2 --- */
   media: MediaFile[];
   mediaJobs: Map<string, MediaJob>;
-  mediaUsage: Map<string, MediaUsagePlace[]>;
   incidents: Incident[];
   deviceEvents: DeviceEvent[];
-  schedules: ScheduleSlot[];
   sim: Map<string, SimDeviceState>;
+  /* --- GĐ3 --- */
+  playlists: Playlist[];
+  schedules: Schedule[];
+  contentDefaults: Map<string, UnitDefaultContent>;
+  releases: ReleaseRecord[];
+  draftStates: Map<string, ReleaseDraftState>;
+  deliveryJobs: DeliveryJob[];
 }
 
 /** Phiên ghép có thêm cờ mô phỏng lỗi cấp token lần đầu (chỉ mock). */
