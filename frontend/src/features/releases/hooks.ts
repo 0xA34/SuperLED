@@ -7,8 +7,8 @@ export type ReleaseAction = 'submit' | 'approve' | 'reject' | 'publish';
 export function useReleasesQuery() {
   return useQuery({ queryKey: ['releases', 'list'], queryFn: ({ signal }) => api.get<{ units: ReleaseUnit[] }>('/releases', { signal }) });
 }
-export function useReleaseDetail(unitId: string | null) {
-  return useQuery({ queryKey: ['releases', 'detail', unitId], queryFn: ({ signal }) => api.get<ReleaseDetail>(`/releases/unit/${encodeURIComponent(unitId!)}`, { signal }), enabled: Boolean(unitId), refetchInterval: 2000 });
+export function useReleaseDetail(unitId: string | null, historyPage = 1) {
+  return useQuery({ queryKey: ['releases', 'detail', unitId, historyPage], queryFn: ({ signal }) => api.get<ReleaseDetail>(`/releases/unit/${encodeURIComponent(unitId!)}?historyPage=${historyPage}`, { signal }), enabled: Boolean(unitId), refetchInterval: 2000 });
 }
 export function useReleaseAction(unitId: string | null) {
   const qc = useQueryClient();

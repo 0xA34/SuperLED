@@ -90,7 +90,7 @@ function blockersFor(db: MockDbShape, unit: Unit) {
   void playlistById;
 }
 
-function unitReleasePayload(db: MockDbShape, unit: Unit, ctx: ServerCtx) {
+function unitReleasePayload(db: MockDbShape, unit: Unit, ctx: ServerCtx, historyPage = 1) {
   const state = getDraftState(db, unit.id);
   const active = lastReleaseOf(db, unit.id);
   const draft = buildUnitDraftSnapshot(db, unit, null);
@@ -133,7 +133,9 @@ function unitReleasePayload(db: MockDbShape, unit: Unit, ctx: ServerCtx) {
       affectedDeviceIds: diff.affectedDeviceIds.filter((id) => canAccessDevice(ctx, id, unit.id)),
       affectedDeviceCount: diff.affectedDeviceIds.filter((id) => canAccessDevice(ctx, id, unit.id)).length,
     },
-    history: db.releases.filter((r) => r.unitId === unit.id).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 20).map((r) => ({ id: r.id, publishedAt: r.publishedAt, publishedByName: r.publishedByName, approvedByName: r.approvedByName, fileCount: r.snapshot.files.length, deviceCount: r.deliveries.length, hash: r.hash })),
+    history: db.releases.filter((r) => r.unitId === unit.id).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice((historyPage - 1) * 20, historyPage * 20).map((r) => ({ id: r.id, publishedAt: r.publishedAt, publishedByName: r.publishedByName, approvedByName: r.approvedByName, fileCount: r.snapshot.files.length, deviceCount: r.deliveries.length, hash: r.hash })),
+    historyPage,
+    historyTotal: db.releases.filter((r) => r.unitId === unit.id).length,
     deliveryProgress: db.deliveryJobs.filter((job) => db.devices.some((d) => d.id === job.deviceId && d.unitId === unit.id && canAccessDevice(ctx, d.id, d.unitId))).map((job) => {
       const now = Date.now(); const policy = unit.features.downloadPolicy ? db.downloadPolicies.find((p) => p.unitId === unit.id) : undefined;
       const waitingWindow = job.phase === 'RECEIVE' && !!policy && !isDownloadWindow(policy, now, unit.timezone);
@@ -208,7 +210,9 @@ export const releaseHandlers = [
       if (chaos) return chaos;
       const found = requireUnit(ctx, String(params.unitId));
       if ('error' in found) return found.error;
-      return jsonResponse(unitReleasePayload(getDb(), found.unit, ctx));
+      const requested = Number(new URL(request.url).searchParams.get('historyPage') ?? '1');
+      const page = Number.isSafeInteger(requested) && requested >= 1 ? requested : 1;
+      return jsonResponse(unitReleasePayload(getDb(), found.unit, ctx, page));
     });
   }),
 

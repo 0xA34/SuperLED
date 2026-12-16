@@ -7,6 +7,8 @@ export interface ReleaseDetail {
   draftState: { status: ReleaseDraftStatus; authorId: string; authorName: string; submittedAt: string | null; approvedAt: string | null; approvedByName: string | null; rejectedAt: string | null; rejectedByName: string | null; rejectReason: string | null };
   draft: { playlistCount: number; scheduleCount: number; fileCount: number; targetDeviceCount: number; hashSuffix: string };
   active: { id: string; publishedAt: string; publishedByName: string; approvedByName: string | null; versionByDevice: ReleaseDelivery[]; fileCount: number; scheduleCount: number } | null;
+  historyPage: number;
+  historyTotal: number;
   history: { id: string; publishedAt: string; publishedByName: string; approvedByName: string | null; fileCount: number; deviceCount: number; hash: string }[];
   deliveryProgress: { deviceId: string; version: number; phase: 'RECEIVE' | 'ACTIVATE'; progress: number; waitingWindow: boolean; remainingBytes: number; riskLate: boolean }[];
   diff: ReleaseDiff;

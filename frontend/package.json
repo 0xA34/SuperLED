@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:dist": "node scripts/check-dist.mjs",
+    "audit:code": "node scripts/audit-code.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

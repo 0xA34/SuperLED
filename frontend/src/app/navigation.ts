@@ -1,3 +1,4 @@
+import { MOCK_ENABLED } from '@/shared/config/mock';
 import type { Permission } from '@/shared/auth/permissions';
 import type { FeatureKey } from '@/shared/types/domain';
 import type { IconName } from '@/shared/ui/icons';
@@ -55,7 +56,7 @@ export const NAV_SECTIONS: NavSection[] = [
     labelKey: 'nav.sectionOps',
     items: [
       { path: '/screen-config', labelKey: 'nav.screenConfig', icon: 'sliders', permission: 'screenconfig.view', srs: 'mục 3.3' },
-      { path: '/simulator', labelKey: 'nav.simulator', icon: 'crosshair', permission: 'simulator.view', srs: 'VH-02' },
+      ...(MOCK_ENABLED ? [{ path: '/simulator', labelKey: 'nav.simulator', icon: 'crosshair', permission: 'simulator.view', srs: 'VH-02' } as NavItem] : []),
       { path: '/reports', labelKey: 'nav.reports', icon: 'barChart', permission: 'reports.view', feature: 'reports', srs: 'VH-03' },
       {
         path: '/download-policy',

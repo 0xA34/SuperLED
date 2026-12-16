@@ -1,3 +1,4 @@
+import { MOCK_ENABLED } from '@/shared/config/mock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -112,13 +113,13 @@ export default function LoginPage() {
     }
   });
 
-  const demoHint = useMemo(() => <DemoAccounts
+  const demoHint = useMemo(() => MOCK_ENABLED ? <DemoAccounts
     onPick={(username) => {
       setValue('username', username, { shouldValidate: true });
       setValue('password', '', { shouldValidate: false });
     }}
     currentUsername={getValues('username')}
-  />, [getValues, setValue]);
+  /> : null, [getValues, setValue]);
 
   return (
     <div className="flex min-h-screen items-stretch">
@@ -173,7 +174,7 @@ export default function LoginPage() {
         </div>
         <div className="relative flex flex-wrap gap-x-6 gap-y-2 text-2xs text-ink-3">
           <span>● 3 vai trò: Super Admin · Unit Admin · Operator</span>
-          <span>● {t('app.demoBadge')}</span>
+          {MOCK_ENABLED && <span>● {t('app.demoBadge')}</span>}
         </div>
       </aside>
 
@@ -282,15 +283,15 @@ export default function LoginPage() {
               {submitting ? <span className="sr-only"><Spinner /></span> : null}
             </form>
 
-            <div className="mt-5 border-t border-line pt-4">
+            {MOCK_ENABLED && <div className="mt-5 border-t border-line pt-4">
               <p className="mb-2 text-2xs font-semibold uppercase tracking-wider text-ink-3">{t('auth.demoAccounts')}</p>
               {demoHint}
-            </div>
+            </div>}
           </div>
-          <p className="mt-3 text-center text-2xs text-ink-3">
+          {MOCK_ENABLED && <p className="mt-3 text-center text-2xs text-ink-3">
             <IconTriangleAlert width={11} height={11} className="mr-1 inline-block align-[-1px]" />
             Môi trường mô phỏng — không nhập thông tin xác thực thật.
-          </p>
+          </p>}
         </div>
       </main>
     </div>

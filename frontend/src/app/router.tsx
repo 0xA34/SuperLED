@@ -9,6 +9,7 @@ import { EmptyState } from '@/shared/ui/States';
 import { Button } from '@/shared/ui/Button';
 import { t } from '@/shared/i18n';
 import { useNavigate } from 'react-router-dom';
+import { MOCK_ENABLED } from '@/shared/config/mock';
 
 /** Các trang được nạp lười theo feature (code-splitting). */
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
@@ -48,7 +49,7 @@ const UnitsUsersPage = lazyAudit(() => import('@/features/units-users/pages/Unit
 
 const IncidentsPage = lazyAudit(() => import('@/features/incidents/pages/IncidentsPage'));
 
-const SimulatorPage = lazyAudit(() => import('@/features/simulator/pages/SimulatorPage'));
+const SimulatorPage = MOCK_ENABLED ? lazyAudit(() => import('@/features/simulator/pages/SimulatorPage')) : null;
 
 const DownloadPolicyPage = lazyAudit(() => import('@/features/download-policy/pages/DownloadPolicyPage'));
 
@@ -100,7 +101,7 @@ export function AppRouter() {
               }
             />
             <Route path="screen-config" element={<RequirePermission permission="screenconfig.view"><ScreenConfigPage /></RequirePermission>} />
-            <Route path="simulator" element={<RequirePermission permission="simulator.view"><SimulatorPage /></RequirePermission>} />
+            {MOCK_ENABLED && SimulatorPage && <Route path="simulator" element={<RequirePermission permission="simulator.view"><SimulatorPage /></RequirePermission>} />}
             <Route
               path="reports"
               element={

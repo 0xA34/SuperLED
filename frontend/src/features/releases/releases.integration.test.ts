@@ -59,4 +59,16 @@ describe('Phát hành · VH-06 · NT-12', () => {
     expect(getDb().sim.get('dev-hcm-1')?.failNextDownload).toBe('MISSING_FILE');
   });
 
+  it('lịch sử có thể truy xuất hết qua các trang, không cắt ở 20', async () => {
+    const admin = await login('hcm.admin'); const db = getDb();
+    const seed = db.releases.find((r) => r.unitId === 'u-hcm'); if (!seed) throw Error('fixture');
+    for (let i = 0; i < 45; i++) db.releases.push({ ...seed, id: `history-${i}`, publishedAt: new Date(Date.UTC(2025, 0, i + 1)).toISOString() });
+    const first = await request('GET', `${unit}?historyPage=1`, admin);
+    const last = await request('GET', `${unit}?historyPage=3`, admin);
+    expect(first.status).toBe(200); expect(last.status).toBe(200);
+    expect((first.data.history as unknown[]).length).toBe(20);
+    expect((last.data.history as unknown[]).length).toBe((first.data.historyTotal as number) - 40);
+    expect((last.data.history as {id:string}[]).some((r) => r.id === 'history-0')).toBe(true);
+  });
+
 });

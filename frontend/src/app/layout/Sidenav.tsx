@@ -1,3 +1,4 @@
+import { MOCK_ENABLED } from '@/shared/config/mock';
 import { NavLink, useLocation } from 'react-router-dom';
 import type { NavItem } from '../navigation';
 import { useVisibleNav } from './useVisibleNav';
@@ -99,7 +100,7 @@ export function Sidenav({
         {!isCollapsed ? (
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-sm font-semibold tracking-tight text-ink">{t('app.name')}</span>
-            <span className="block text-2xs text-ink-3">{t('app.demoBadge')}</span>
+            {MOCK_ENABLED && <span className="block text-2xs text-ink-3">{t('app.demoBadge')}</span>}
           </span>
         ) : null}
       </div>

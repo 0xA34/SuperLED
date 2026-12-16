@@ -63,12 +63,10 @@ export function CaptchaWidget({
             <span className="underline">Thử lại</span>
           </button>
         ) : (
-          <div
-            className="h-full w-full [&_svg]:h-full [&_svg]:w-full"
-            role="img"
-            aria-label={t('auth.captchaAlt')}
-            // SVG do máy chủ mock sinh từ chuỗi số học nội bộ (không có dữ liệu người dùng) → an toàn để render.
-            dangerouslySetInnerHTML={{ __html: svg ?? '' }}
+          <img
+            className="h-full w-full"
+            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg ?? '')}`}
+            alt={t('auth.captchaAlt')}
           />
         )}
       </div>

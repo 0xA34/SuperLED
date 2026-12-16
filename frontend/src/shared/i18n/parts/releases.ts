@@ -142,7 +142,8 @@ export const releases = {
     simHint: 'Nút mô phỏng (DEV): đặt ca lỗi tải cho lần giao kế tiếp.',
   },
   history: {
-    title: 'Bản đã phát hành gần đây',
+    title: 'Lịch sử bản phát hành',
+    previous: 'Trang trước', next: 'Trang sau', page: 'Trang {{page}} / {{total}}',
     colTime: 'Thời điểm', colBy: 'Người phát hành', colApprovedBy: 'Người duyệt', colFiles: 'Tệp', colDevices: 'Box', colHash: 'Mã băm ảnh chụp',
     none: 'Chưa có bản phát hành nào.',
     approvedByNone: '—',

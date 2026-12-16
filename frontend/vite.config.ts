@@ -21,6 +21,19 @@ export default defineConfig({
     port: 4173,
     allowedHosts: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('/node_modules/')) return;
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react-vendor';
+          if (id.includes('/node_modules/recharts/')) return 'recharts';
+          if (id.includes('/node_modules/@dnd-kit/')) return 'dnd-kit';
+          if (id.includes('/node_modules/@radix-ui/')) return 'radix';
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

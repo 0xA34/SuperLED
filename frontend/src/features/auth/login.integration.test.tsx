@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { act, render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { handlers } from '@/mocks/handlers';
@@ -79,8 +79,15 @@ describe('Đăng nhập (BE-01/02/03) — tích hợp qua MSW', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Tổng quan' })).toBeInTheDocument(), { timeout: 5000 });
 
     // Điều hướng trực tiếp tới /system/units
-    window.history.pushState({}, '', '/system/units');
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    act(() => {
+      window.history.pushState({}, '', '/system/units');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(await screen.findByText('Bạn không có quyền truy cập trang này', {}, { timeout: 5000 })).toBeInTheDocument();
+    act(() => {
+      window.history.pushState({}, '', '/system/audit');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
     expect(await screen.findByText('Bạn không có quyền truy cập trang này', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });

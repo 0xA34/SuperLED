@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import * as RDialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { useSessionStore } from '@/shared/auth/session-store';
+import { hasPermission } from '@/shared/auth/permissions';
 import { api, setSessionExpiredHandler } from '@/shared/lib/api';
 import { t } from '@/shared/i18n';
 import { Topbar } from './Topbar';
@@ -18,7 +19,7 @@ import { z } from 'zod';
 /** Đếm số Box đang chờ ghép (mã còn hiệu lực) cho badge trên menu — FE-02. */
 function usePendingPairingCount(): number {
   const user = useSessionStore((s) => s.user);
-  const canPair = user?.role === 'SUPER_ADMIN' || user?.role === 'UNIT_ADMIN';
+  const canPair = !!user && hasPermission(user.role, 'devices.pair');
   const q = useQuery({
     queryKey: ['pairing', 'pending-count'],
     enabled: canPair,
