@@ -53,6 +53,7 @@ export interface DiffInput {
 function describeScheduleChange(a: ScheduleRule, b: ScheduleRule): string[] {
   const fields: string[] = [];
   if (a.title !== b.title) fields.push('title');
+  if ((a.campaign ?? null) !== (b.campaign ?? null)) fields.push('campaign');
   if (a.priority !== b.priority) fields.push('priority');
   if (a.startMin !== b.startMin || a.endMin !== b.endMin) fields.push('time');
   if (a.days.join(',') !== b.days.join(',')) fields.push('days');

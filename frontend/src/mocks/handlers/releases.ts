@@ -1,3 +1,6 @@
+import { nextRuleStart } from '@/features/download-policy/logic/next-event';
+import { estimateDownloadRisk } from '@/features/download-policy/logic/policy';
+import { isDownloadWindow } from '@/features/download-policy/logic/policy';
 /**
  * MSW handlers — Phát hành, phiên bản, duyệt (VH-06 · BE-09 · NT-12).
  * - GET /releases: danh sách đơn vị (trạng thái nháp/duyệt) + bản đã phát hành theo phạm vi đọc.
@@ -131,7 +134,16 @@ function unitReleasePayload(db: MockDbShape, unit: Unit, ctx: ServerCtx) {
       affectedDeviceCount: diff.affectedDeviceIds.filter((id) => canAccessDevice(ctx, id, unit.id)).length,
     },
     history: db.releases.filter((r) => r.unitId === unit.id).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 20).map((r) => ({ id: r.id, publishedAt: r.publishedAt, publishedByName: r.publishedByName, approvedByName: r.approvedByName, fileCount: r.snapshot.files.length, deviceCount: r.deliveries.length, hash: r.hash })),
-    deliveryProgress: db.deliveryJobs.filter((job) => db.devices.some((d) => d.id === job.deviceId && d.unitId === unit.id && canAccessDevice(ctx, d.id, d.unitId))).map((job) => ({ deviceId: job.deviceId, version: job.version, phase: job.phase, progress: deliveryProgress(job) })),
+    deliveryProgress: db.deliveryJobs.filter((job) => db.devices.some((d) => d.id === job.deviceId && d.unitId === unit.id && canAccessDevice(ctx, d.id, d.unitId))).map((job) => {
+      const now = Date.now(); const policy = unit.features.downloadPolicy ? db.downloadPolicies.find((p) => p.unitId === unit.id) : undefined;
+      const waitingWindow = job.phase === 'RECEIVE' && !!policy && !isDownloadWindow(policy, now, unit.timezone);
+      const release = db.releases.find((r) => r.id === job.releaseId);
+      const neededAt = waitingWindow && release ? nextRuleStart(release.snapshot.schedules, unit.id, job.deviceId, unit.timezone, now) : null;
+      const remainingBytes = Math.max(0, (job.bytesTotal ?? 0) - (job.bytesDownloaded ?? 0));
+      const activeDevices = Math.max(1, db.deliveryJobs.filter((j) => j.phase === 'RECEIVE' && db.devices.some((d) => d.id === j.deviceId && d.unitId === unit.id && db.sim.get(d.id)?.networkUp)).length);
+      const riskLate = !!(policy && neededAt !== null && estimateDownloadRisk({policy, tz:unit.timezone, now, neededAt, remainingBytes, activeDevices}).atRisk);
+      return { deviceId: job.deviceId, version: job.version, phase: job.phase, progress: deliveryProgress(job), waitingWindow, remainingBytes, riskLate };
+    }),
     blockers: blockersFor(db, unit),
   };
 }

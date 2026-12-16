@@ -1,3 +1,4 @@
+import { DownloadWaitBadge } from '@/shared/ui/WorkflowBadges';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Page, PageHeader } from '@/shared/ui/Page';
@@ -111,6 +112,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         <>
+          {devicesQ.data?.some((d) => d.waitingDownloadWindow && scope.visibleUnitIds.has(d.unitId)) && <div><DownloadWaitBadge /> <span className="text-sm text-ink-2">{t('downloadPolicyPage.waitingCount', {count:devicesQ.data.filter((d)=>d.waitingDownloadWindow&&scope.visibleUnitIds.has(d.unitId)).length})}</span></div>}
           {user?.role === 'OPERATOR' ? (
             <Banner tone="info" icon={<IconInfo width={15} height={15} />}>
               {t('dashboard.operatorNote')}

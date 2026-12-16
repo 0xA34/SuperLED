@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 /** BE-09 · FE-04 — lịch phát (nguồn kiểu duy nhất cho feature schedules). */
 export const scheduleSchema = z.object({
+  campaign: z.string().nullable().optional(),
   id: z.string(),
   unitId: z.string(),
   title: z.string(),
@@ -37,6 +38,7 @@ export const scheduleDeleteSchema = z.object({ deleted: z.boolean() });
 export const defaultContentMutationSchema = z.object({ defaultContent: defaultContentEntrySchema });
 
 export interface ScheduleFormValues {
+  campaign?: string | null;
   unitId: string;
   title: string;
   scope: 'device' | 'unit';

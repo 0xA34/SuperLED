@@ -1,3 +1,9 @@
+import type { Announcement } from '@/features/announcements/types';
+import type { DownloadPolicy } from '@/features/download-policy/types';
+import type { PlayRecord } from '@/features/reports/types';
+import type { IncidentConfig, OutboxEntry } from '@/features/incidents/types';
+import type { IncidentEpisode } from '@/features/incidents/logic/lifecycle';
+import type { ScreenGroup } from '@/features/screen-config/types';
 /** Kiểu dữ liệu của CSDL giả lập trong bộ nhớ (chỉ dùng phía mock). */
 import type { AuthUser, Role } from '@/shared/auth/permissions';
 import type {
@@ -19,6 +25,7 @@ import type {
 export interface MockUser extends UserAccount {
   /** Mật khẩu demo lưu dạng rõ trong mock — KHÔNG phải mật khẩu thật (chỉ phục vụ demo). */
   password: string;
+  email?: string;
 }
 
 export interface MockAuthSession {
@@ -73,6 +80,9 @@ export interface DeliveryJob {
   failWith: 'CHECKSUM_MISMATCH' | 'MISSING_FILE' | null;
   /** Thời điểm tạm dừng do mất mạng. */
   pausedAt?: number;
+  bytesTotal?: number;
+  bytesDownloaded?: number;
+  lastPolicyTickAt?: number;
 }
 
 /** Trạng thái "mạng" mô phỏng của Box (chỉ phía mock — dùng cho NT-04, C4). */
@@ -85,6 +95,9 @@ export interface SimDeviceState {
   failNextDownload?: 'CHECKSUM_MISMATCH' | 'MISSING_FILE' | null;
   /** Phiên bản tải lỗi gần nhất — không tự thử lại cho tới khi Box có mạng trở lại. */
   failedVersion?: number | null;
+  testPatternUntil?: number;
+  playback?: { mediaId: string; startedAt: number; durationSec: number; playId: string; version: number | null; scheduleId: string | null; campaign: string | null };
+  playbackIndex?: number;
 }
 
 export interface MockDbShape {
@@ -99,6 +112,7 @@ export interface MockDbShape {
   /* --- GĐ2 --- */
   media: MediaFile[];
   mediaJobs: Map<string, MediaJob>;
+  outputJobs: { mediaId: string; outputId: string; state: 'PENDING' | 'PROCESSING'; startedAt: number | null; durationMs: number }[];
   incidents: Incident[];
   deviceEvents: DeviceEvent[];
   sim: Map<string, SimDeviceState>;
@@ -109,6 +123,14 @@ export interface MockDbShape {
   releases: ReleaseRecord[];
   draftStates: Map<string, ReleaseDraftState>;
   deliveryJobs: DeliveryJob[];
+  screenGroups: ScreenGroup[];
+  incidentConfigs: IncidentConfig[];
+  incidentEpisodes: Map<string, IncidentEpisode>;
+  incidentOutbox: OutboxEntry[];
+  downloadPolicies: DownloadPolicy[];
+  plays: PlayRecord[];
+  queuedPlays: PlayRecord[];
+  announcements: Announcement[];
 }
 
 /** Phiên ghép có thêm cờ mô phỏng lỗi cấp token lần đầu (chỉ mock). */

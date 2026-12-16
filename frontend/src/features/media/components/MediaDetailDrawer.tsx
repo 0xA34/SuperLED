@@ -21,7 +21,8 @@ import type { MediaDto, MediaUsagePlaceDto } from '../types';
 import { IconTrash, IconLock } from '@/shared/ui/icons/actions';
 import { IconInfo, IconCircleAlert } from '@/shared/ui/icons/status';
 
-function OutputStatusBadge({ status }: { status: 'PROCESSING' | 'READY' | 'FAILED' }) {
+function OutputStatusBadge({ status }: { status: 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED' }) {
+  if (status === 'PENDING') return <StatusBadge tone="idle" size="sm" icon={<IconInfo width={13} height={13} />}>{t('media.upload.stage.PENDING')}</StatusBadge>;
   if (status === 'READY') return <StatusBadge tone="ok" size="sm">{t('media.upload.stage.READY')}</StatusBadge>;
   if (status === 'FAILED') return <StatusBadge tone="danger" size="sm">{t('media.upload.stage.FAILED')}</StatusBadge>;
   return <StatusBadge tone="info" size="sm">{t('media.detail.outputs.processing')}</StatusBadge>;

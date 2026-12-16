@@ -80,6 +80,7 @@ export const schedules = {
     deviceLocked: 'Operator chỉ gán lịch cho thiết bị được giao.',
     title: 'Tên lịch',
     titlePlaceholder: 'ví dụ: Giờ hành chính',
+    campaign: 'Chiến dịch (tùy chọn)',
     priority: 'Mức ưu tiên',
     priorityHint: 'Giá trị lớn hơn thắng. Hòa nhau → lịch riêng thiết bị thắng lịch cả đơn vị.',
     days: 'Thứ áp dụng',

@@ -8,7 +8,7 @@ export interface ReleaseDetail {
   draft: { playlistCount: number; scheduleCount: number; fileCount: number; targetDeviceCount: number; hashSuffix: string };
   active: { id: string; publishedAt: string; publishedByName: string; approvedByName: string | null; versionByDevice: ReleaseDelivery[]; fileCount: number; scheduleCount: number } | null;
   history: { id: string; publishedAt: string; publishedByName: string; approvedByName: string | null; fileCount: number; deviceCount: number; hash: string }[];
-  deliveryProgress: { deviceId: string; version: number; phase: 'RECEIVE' | 'ACTIVATE'; progress: number }[];
+  deliveryProgress: { deviceId: string; version: number; phase: 'RECEIVE' | 'ACTIVATE'; progress: number; waitingWindow: boolean; remainingBytes: number; riskLate: boolean }[];
   diff: ReleaseDiff;
   blockers: PublishCheckResult;
 }

@@ -1,3 +1,7 @@
+import { scanPlayback } from './playbackMonitor';
+import { scanAnnouncements } from './announcementMonitor';
+import { computeShare, isDownloadWindow } from '@/features/download-policy/logic/policy';
+import { scanIncidents } from './incidentMonitor';
 /**
  * Bộ mô phỏng thiết bị chạy trong bộ nhớ (không phải WebSocket thật — SRS BE-06, mục 5.2).
  * - Mỗi Box có "mạng" bật/tắt độc lập. Khi có mạng, Box gửi heartbeat mỗi 15–30 giây → cập nhật lastSeen.
@@ -61,7 +65,11 @@ export function enqueueDelivery(deviceId: string, version: number, releaseId: st
   if (!state || !state.networkUp) return;
   if (db.deliveryJobs.some((j) => j.deviceId === deviceId)) return;
   if (state.failedVersion === version) return;
-  db.deliveryJobs.push(newJob(releaseId, deviceId, version, state.failNextDownload ?? null));
+  const job = newJob(releaseId, deviceId, version, state.failNextDownload ?? null);
+  const release = db.releases.find((r) => r.id === releaseId);
+  job.bytesTotal = Math.max(1, release?.snapshot.files.reduce((sum, file) => sum + file.sizeBytes, 0) ?? 1);
+  job.bytesDownloaded = 0; job.lastPolicyTickAt = Date.now();
+  db.deliveryJobs.push(job);
 }
 
 /** [MOCK] Đặt ca lỗi tải cho lần giao kế tiếp của Box (thiếu file / sai mã băm). */
@@ -96,6 +104,9 @@ function progressOf(job: DeliveryJob, now: number): number {
 }
 
 export function deliveryProgress(job: DeliveryJob, now: number = Date.now()): number {
+  const device = getDb().devices.find((d) => d.id === job.deviceId);
+  const unit = getDb().units.find((u) => u.id === device?.unitId);
+  if (job.phase === 'RECEIVE' && unit?.features.downloadPolicy && job.bytesTotal) return Math.max(0, Math.min(100, Math.round((job.bytesDownloaded ?? 0) / job.bytesTotal * 100)));
   return progressOf(job, job.pausedAt ?? now);
 }
 
@@ -197,6 +208,17 @@ function tick(): void {
     }
   }
 
+  scanIncidents(now);
+  scanAnnouncements(now);
+  scanPlayback(now);
+
+  // Chụp số Box trước khi cập nhật từng job để không cấp vượt hạn mức SITE.
+  const activeByUnit = new Map<string, number>();
+  for (const job of db.deliveryJobs) {
+    const device = db.devices.find((d) => d.id === job.deviceId);
+    if (job.phase === 'RECEIVE' && device && db.sim.get(job.deviceId)?.networkUp)
+      activeByUnit.set(device.unitId, (activeByUnit.get(device.unitId) ?? 0) + 1);
+  }
   // C4 — tiến trình giao bản: tải (RECEIVE) → nhận → kích hoạt (ACTIVATE).
   for (const job of [...db.deliveryJobs]) {
     const device = db.devices.find((d) => d.id === job.deviceId);
@@ -206,6 +228,7 @@ function tick(): void {
       continue;
     }
     if (!state.networkUp) {
+      job.lastPolicyTickAt = now;
       job.pausedAt ??= now;
       continue;
     }
@@ -215,7 +238,16 @@ function tick(): void {
       job.nextAt += pauseDuration;
       delete job.pausedAt;
     }
-    if (now < job.nextAt) continue;
+    const unit = db.units.find((u) => u.id === device.unitId);
+    const policy = unit?.features.downloadPolicy ? db.downloadPolicies.find((p) => p.unitId === device.unitId) : undefined;
+    if (job.phase === 'RECEIVE' && policy && unit) {
+      const previous = job.lastPolicyTickAt ?? now; job.lastPolicyTickAt = now;
+      if (!isDownloadWindow(policy, now, unit.timezone) || !isDownloadWindow(policy, previous, unit.timezone)) continue;
+      const active = activeByUnit.get(device.unitId) ?? 1;
+      const rate = computeShare(policy.bytesPerSecond, Math.max(1, active), policy.scope);
+      job.bytesDownloaded = Math.min(job.bytesTotal ?? 1, (job.bytesDownloaded ?? 0) + rate * Math.max(0, now - previous) / 1000);
+      if (job.bytesDownloaded < (job.bytesTotal ?? 1)) continue;
+    } else if (now < job.nextAt) continue;
 
     if (job.phase === 'RECEIVE') {
       if (job.failWith) {
@@ -260,6 +292,7 @@ export function setDeviceNetwork(deviceId: string, up: boolean): boolean {
   state.networkUp = up;
   const job = db.deliveryJobs.find((item) => item.deviceId === deviceId);
   if (job && !up) job.pausedAt ??= Date.now();
+  if (job && up) job.lastPolicyTickAt = Date.now();
   if (job && up && job.pausedAt !== undefined) {
     const pausedFor = Math.max(0, Date.now() - job.pausedAt);
     job.startedAt += pausedFor;

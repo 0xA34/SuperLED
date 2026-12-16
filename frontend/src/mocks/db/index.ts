@@ -1,3 +1,5 @@
+import { loadPlayQueue } from '../simulator/playQueueStorage';
+import { auditLog } from '../services/audit-log';
 /** CSDL giả lập dùng chung cho các handler MSW (reset khi tải lại trang). */
 import { buildDb } from './seed';
 import type { MockDbShape, MockUser } from './types';
@@ -10,7 +12,10 @@ type GlobalWithDb = typeof globalThis & { [globalKey]?: MockDbShape };
 
 export function getDb(): MockDbShape {
   const g = globalThis as GlobalWithDb;
-  if (!g[globalKey]) g[globalKey] = buildDb();
+  if (!g[globalKey]) {
+    g[globalKey] = buildDb();
+    g[globalKey].queuedPlays = loadPlayQueue();
+  }
   return g[globalKey] as MockDbShape;
 }
 
@@ -33,10 +38,8 @@ export function randomToken(prefix: string): string {
   return `${prefix}.${b64}`;
 }
 
-export function addAudit(entry: Omit<AuditEntry, 'id'>): void {
-  const db = getDb();
-  db.auditLog.unshift({ id: nextId('aud'), ...entry });
-  if (db.auditLog.length > 500) db.auditLog.length = 500;
+export function addAudit(entry: Omit<AuditEntry, 'id'>, transientSecrets: readonly string[] = []): void {
+  auditLog.record(getDb(), nextId('aud'), entry, transientSecrets);
 }
 
 export interface MockRequestAuth {

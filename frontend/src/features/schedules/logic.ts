@@ -42,6 +42,7 @@ export function toRuleFromForm(f: ScheduleFormValues): ScheduleRule {
 
 export function toFormValues(s: ScheduleDto): ScheduleFormValues {
   return {
+    ...(s.campaign ? { campaign: s.campaign } : {}),
     unitId: s.unitId,
     title: s.title,
     scope: s.scope,

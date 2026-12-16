@@ -1,3 +1,4 @@
+import { DownloadWaitBadge } from '@/shared/ui/WorkflowBadges';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Drawer } from '@/shared/ui/Drawer';
@@ -109,6 +110,7 @@ export function DeviceDetailDrawer({ deviceId, onClose }: { deviceId: string | n
           <SkeletonText lines={8} />
         ) : (
           <Tabs defaultValue="overview">
+            {device.waitingDownloadWindow && <DownloadWaitBadge />}
             <TabsList label={t('devices.detail.title')} className="mb-4">
               <TabsTrigger value="overview">{t('devices.detail.tabOverview')}</TabsTrigger>
               <TabsTrigger value="versions">{t('devices.detail.tabVersions')}</TabsTrigger>

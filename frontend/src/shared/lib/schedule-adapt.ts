@@ -30,6 +30,7 @@ export interface PlaylistLike {
 /** Lịch miền (có mốc tạo/sửa) → luật lịch thuần của engine. */
 export function toScheduleRule(s: Schedule): ScheduleRule {
   return {
+    ...(s.campaign ? { campaign: s.campaign } : {}),
     id: s.id,
     unitId: s.unitId,
     scope: s.scope,

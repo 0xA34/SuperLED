@@ -68,7 +68,7 @@ function finishJob(media: MediaFile, job: MediaJob): void {
 function scheduleWaiting(): void {
   const db = getDb();
   const active = [...db.mediaJobs.values()].filter((j) => j.state === 'PROCESSING').length;
-  let free = FFMPEG_WORKERS - active;
+  let free = FFMPEG_WORKERS - active - db.outputJobs.filter((j) => j.state === 'PROCESSING').length;
   if (free <= 0) return;
   for (const [mediaId, job] of db.mediaJobs) {
     if (free <= 0) break;
@@ -80,11 +80,19 @@ function scheduleWaiting(): void {
     if (media) media.status = 'PROCESSING';
     free -= 1;
   }
+  for (const job of db.outputJobs) {
+    if (free <= 0) break;
+    if (job.state !== 'PENDING') continue;
+    const output = db.media.find((m) => m.id === job.mediaId)?.outputs.find((o) => o.id === job.outputId);
+    if (!output) continue;
+    job.state = 'PROCESSING'; job.startedAt = Date.now(); output.status = 'PROCESSING'; free -= 1;
+  }
 }
 
 function tick(): void {
   const db = getDb();
   const now = Date.now();
+  db.outputJobs = db.outputJobs.filter((job) => db.media.some((media) => media.id === job.mediaId && media.outputs.some((output) => output.id === job.outputId)));
   for (const [mediaId, job] of [...db.mediaJobs]) {
     if (job.state !== 'PROCESSING') continue;
     const media = db.media.find((m) => m.id === mediaId);
@@ -99,6 +107,12 @@ function tick(): void {
       job.progress = 100;
       finishJob(media, job);
     }
+  }
+  for (const job of [...db.outputJobs]) {
+    if (job.state !== 'PROCESSING' || now - (job.startedAt ?? now) < job.durationMs) continue;
+    const output = db.media.find((m) => m.id === job.mediaId)?.outputs.find((o) => o.id === job.outputId);
+    if (output) { output.status = 'READY'; output.checksumSha256 = fakeSha(output.id); }
+    db.outputJobs = db.outputJobs.filter((item) => item !== job);
   }
   scheduleWaiting();
 }

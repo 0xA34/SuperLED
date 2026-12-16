@@ -1,3 +1,4 @@
+import { isDownloadWindow } from '@/features/download-policy/logic/policy';
 /**
  * MSW handlers — Thiết bị (FE-02, BE-06, mục 2.1, 3.1, 5.2).
  * Trạng thái Online/Offline được tính lại từ `lastSeen` ngay lúc trả lời (ngưỡng 35 giây — OFFLINE_AFTER_MS),
@@ -11,10 +12,12 @@ import { deriveConnectionState } from '@/shared/lib/deviceStatus';
 import type { Device } from '@/shared/types/domain';
 import { isDeviceNetworkUp, setDeviceNetwork } from '../simulator/deviceSimulator';
 
-function publicDevice(d: Device, now: number): Device & { simNetworkUp?: boolean } {
+function publicDevice(d: Device, now: number): Device & { simNetworkUp?: boolean; waitingDownloadWindow?: boolean } {
   // Máy chủ luôn tính lại trạng thái kết nối từ last_seen — nguồn sự thật duy nhất.
   const isOnline = deriveConnectionState(d.lastSeen, now) === 'ONLINE' && !d.isRevoked;
-  return { ...d, isOnline, simNetworkUp: isDeviceNetworkUp(d.id) };
+  const db = getDb(); const unit = db.units.find((u) => u.id === d.unitId); const policy = db.downloadPolicies.find((p) => p.unitId === d.unitId);
+  const waitingDownloadWindow = !!(unit?.features.downloadPolicy && policy && isDeviceNetworkUp(d.id) && db.deliveryJobs.some((j) => j.deviceId === d.id && j.phase === 'RECEIVE') && !isDownloadWindow(policy, now, unit.timezone));
+  return { ...d, isOnline, simNetworkUp: isDeviceNetworkUp(d.id), waitingDownloadWindow };
 }
 
 function visibleDevices(ctx: ServerCtx): Device[] {

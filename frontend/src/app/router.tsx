@@ -1,3 +1,4 @@
+import { lazy as lazyAudit } from 'react';
 import { Suspense, lazy, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './layout/AppShell';
@@ -38,20 +39,22 @@ function NotFoundPage() {
   );
 }
 
-/** Trang tạm cho các mục sẽ được dựng ở giai đoạn sau — thay bằng lazy page tương ứng. */
-function StagePlaceholder({ code, title }: { code: string; title: string }) {
-  return (
-    <div className="mx-auto max-w-[var(--content-max)] px-4 py-5 sm:px-6">
-      <div className="panel panel-accent p-6">
-        <p className="label-caps">{code}</p>
-        <h1 className="mt-1 text-xl font-semibold text-ink">{title}</h1>
-        <p className="mt-2 max-w-xl text-sm text-ink-3">
-          Màn hình này thuộc giai đoạn triển khai tiếp theo. Khung dự án, phân quyền, phạm vi đơn vị và dữ liệu mô phỏng đã sẵn sàng.
-        </p>
-      </div>
-    </div>
-  );
-}
+/** Các trang nghiệp vụ được nạp theo nhu cầu. */
+const AuditLogPage = lazyAudit(() => import('@/features/audit-log/pages/AuditLogPage'));
+
+const ScreenConfigPage = lazyAudit(() => import('@/features/screen-config/pages/ScreenConfigPage'));
+
+const UnitsUsersPage = lazyAudit(() => import('@/features/units-users/pages/UnitsUsersPage'));
+
+const IncidentsPage = lazyAudit(() => import('@/features/incidents/pages/IncidentsPage'));
+
+const SimulatorPage = lazyAudit(() => import('@/features/simulator/pages/SimulatorPage'));
+
+const DownloadPolicyPage = lazyAudit(() => import('@/features/download-policy/pages/DownloadPolicyPage'));
+
+const ReportsPage = lazyAudit(() => import('@/features/reports/pages/ReportsPage'));
+
+const AnnouncementsPage = lazyAudit(() => import('@/features/announcements/pages/AnnouncementsPage'));
 
 function LoginRoute({ children }: { children: ReactNode }) {
   const user = useSessionStore((s) => s.user);
@@ -91,19 +94,19 @@ export function AppRouter() {
               element={
                 <RequirePermission permission="announcements.view">
                   <RequireFeature feature="announcements">
-                    <StagePlaceholder code="VH-05" title={t('nav.announcements')} />
+                    <AnnouncementsPage />
                   </RequireFeature>
                 </RequirePermission>
               }
             />
-            <Route path="screen-config" element={<RequirePermission permission="screenconfig.view"><StagePlaceholder code="mục 3.3" title={t('nav.screenConfig')} /></RequirePermission>} />
-            <Route path="simulator" element={<RequirePermission permission="simulator.view"><StagePlaceholder code="VH-02" title={t('nav.simulator')} /></RequirePermission>} />
+            <Route path="screen-config" element={<RequirePermission permission="screenconfig.view"><ScreenConfigPage /></RequirePermission>} />
+            <Route path="simulator" element={<RequirePermission permission="simulator.view"><SimulatorPage /></RequirePermission>} />
             <Route
               path="reports"
               element={
                 <RequirePermission permission="reports.view">
                   <RequireFeature feature="reports">
-                    <StagePlaceholder code="VH-03" title={t('nav.reports')} />
+                    <ReportsPage />
                   </RequireFeature>
                 </RequirePermission>
               }
@@ -113,14 +116,14 @@ export function AppRouter() {
               element={
                 <RequirePermission permission="downloadpolicy.view">
                   <RequireFeature feature="downloadPolicy">
-                    <StagePlaceholder code="VH-07" title={t('nav.downloadPolicy')} />
+                    <DownloadPolicyPage />
                   </RequireFeature>
                 </RequirePermission>
               }
             />
-            <Route path="incidents" element={<RequirePermission permission="incidents.view"><StagePlaceholder code="VH-01" title={t('nav.incidents')} /></RequirePermission>} />
-            <Route path="system/units" element={<RequirePermission permission="units.view"><StagePlaceholder code="FE-05 · BE-04/05" title={t('nav.unitsUsers')} /></RequirePermission>} />
-            <Route path="system/audit" element={<RequirePermission permission="audit.view"><StagePlaceholder code="BE-10" title={t('nav.auditLog')} /></RequirePermission>} />
+            <Route path="incidents" element={<RequirePermission permission="incidents.view"><IncidentsPage /></RequirePermission>} />
+            <Route path="system/units" element={<RequirePermission permission="units.view"><UnitsUsersPage /></RequirePermission>} />
+            <Route path="system/audit" element={<RequirePermission permission="audit.view"><AuditLogPage /></RequirePermission>} />
             <Route path="forbidden" element={<ForbiddenPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

@@ -12,6 +12,14 @@ import { pairing } from './parts/pairing';
 import { media } from './parts/media';
 import { playlists } from './parts/playlists';
 import { schedules } from './parts/schedules';
+import { announcementsPage } from './parts/announcements';
+import { reportsPage } from './parts/reports';
+import { downloadPolicyPage } from './parts/download-policy';
+import { simulatorPage } from './parts/simulator';
+import { incidentPage } from './parts/incidents';
+import { unitUsers } from './parts/units-users';
+import { screenConfig } from './parts/screen-config';
+import { audit } from './parts/audit';
 import { releases } from './parts/releases';
 
 export const vi = {
@@ -32,6 +40,14 @@ export const vi = {
   playlists,
   schedules,
   releases,
+  audit,
+  screenConfig,
+  unitUsers,
+  incidentPage,
+  simulatorPage,
+  downloadPolicyPage,
+  reportsPage,
+  announcementsPage,
   errors,
   toast,
 } as const;

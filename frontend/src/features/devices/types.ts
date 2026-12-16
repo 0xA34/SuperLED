@@ -32,6 +32,8 @@ export const deviceSchema = z.object({
   isRevoked: z.boolean(),
   revokedAt: z.string().nullable(),
   isOnline: z.boolean(),
+  simNetworkUp: z.boolean().optional(),
+  waitingDownloadWindow: z.boolean().optional(),
   lastSeen: z.string().nullable(),
   releaseDeliveredVersion: z.number().nullable(),
   releaseReceivedVersion: z.number().nullable(),

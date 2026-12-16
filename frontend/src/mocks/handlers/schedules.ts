@@ -16,6 +16,7 @@ import { toAuthUser } from '../db/types';
 import type { Schedule } from '@/shared/types/domain';
 
 interface ScheduleBody {
+  campaign?: string | null;
   unitId?: string;
   title?: string;
   scope?: 'device' | 'unit';
@@ -123,6 +124,7 @@ export const scheduleHandlers = [
       if (denied) return denied;
       const raw = (await request.json().catch(() => ({}))) as ScheduleBody;
       const body: Required<ScheduleBody> = {
+        campaign: typeof raw.campaign === 'string' ? raw.campaign.trim().slice(0,120) || null : null,
         unitId: String(raw.unitId ?? ''),
         title: String(raw.title ?? '').trim(),
         scope: raw.scope === 'device' ? 'device' : 'unit',
@@ -161,6 +163,7 @@ export const scheduleHandlers = [
       }
       const raw = (await request.json().catch(() => ({}))) as ScheduleBody;
       const merged: Required<ScheduleBody> = {
+        campaign: raw.campaign !== undefined ? (typeof raw.campaign === 'string' ? raw.campaign.trim().slice(0,120) || null : null) : s.campaign ?? null,
         unitId: s.unitId,
         title: raw.title !== undefined ? String(raw.title).trim() : s.title,
         scope: raw.scope === 'device' || raw.scope === 'unit' ? raw.scope : s.scope,

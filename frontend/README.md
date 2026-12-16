@@ -189,3 +189,15 @@ Seed demo: `u-hcm` bật tất cả; `u-hcm-q1` bật `announcements` + `downloa
 - Ví dụ: `hcm.admin` gửi duyệt HCM; `superadmin` duyệt; quay lại `hcm.admin` để phát hành. `op.hcm` không được phát hành toàn đơn vị; `op.q1` có quyền toàn đơn vị Q1 nhưng seed có xung đột lịch cần xử lý trước.
 - Kiểm tra: `npm run lint`, `npm run build`, `npx vitest run`. Bộ kiểm thử gồm NT-02 và các ca duyệt độc lập, đổi nháp hoặc thêm Box sau duyệt.
 - **Còn giới hạn:** mô phỏng chưa thực thi chính sách khung giờ tải hoặc giới hạn băng thông (NT-13/VH-07 thuộc GĐ4). Trang phát hành hiển thị tiến độ mô phỏng, thao tác lỗi/tải lại trong DEV và tối đa 20 bản phát hành gần nhất. Các phần GĐ4 vẫn là placeholder. Dữ liệu và phát hành là MSW trong bộ nhớ, không phải backend hay Box thật.
+
+## Tiến độ GĐ4A (đang triển khai, chưa nghiệm thu)
+
+| SRS | Thành phần đã có | Trạng thái |
+| --- | --- | --- |
+| BE-10 | `mocks/services/audit-log.ts`, `mocks/handlers/audit.ts`, `features/audit-log` | Có nhật ký, bộ lọc và làm sạch; cần rà soát bảo mật dữ liệu nhạy cảm và đầy đủ các ca thất bại. |
+| FE-05, BE-04/05 | `features/units-users`, `mocks/handlers/{unit-management,user-management}.ts` | Có cây, form và API; khóa vô hiệu phiên; cần hoàn thiện kiểm thử UI và phạm vi. |
+| mục 3.3, NT-05 | `features/screen-config`, `shared/ui/ScreenPreview.tsx`, `mocks/handlers/screen-config.ts` | Có nhóm, cấu hình, preview và hàng đợi bản xuất mô phỏng; chưa kiểm thử trên đầu ra LED thật. |
+| VH-01, NT-07 | `features/incidents`, `mocks/simulator/incidentMonitor.ts` | Có cấu hình, hộp thư mô phỏng, vòng đời và kiểm thử rút mạng; đã có kiểm tra người nhận theo tài khoản/phạm vi; cần kiểm thử đầu-cuối UI. |
+| VH-02, NT-08 | `features/simulator`, `mocks/handlers/simulator.ts` | Có preview/mẫu thử và engine trên ảnh chụp hoạt động; có màn ghép DEV; cần kiểm thử toàn bộ kịch bản UI/ngoại tuyến. |
+
+Không có backend thật hay email thật. Các mục 4B (VH-03, VH-05, VH-07) chưa được triển khai.

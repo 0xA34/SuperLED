@@ -87,7 +87,7 @@ export const nav = {
   announcements: 'Thông báo tức thời',
   screenConfig: 'Cấu hình màn hình',
   incidents: 'Cảnh báo sự cố',
-  simulator: 'Kiểm tra màn LED',
+  simulator: 'Kiểm tra màn LED · Demo',
   reports: 'Báo cáo lượt phát',
   downloadPolicy: 'Chính sách tải',
   unitsUsers: 'Đơn vị & Người dùng',

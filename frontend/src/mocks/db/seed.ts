@@ -289,7 +289,7 @@ export function buildDb(): MockDbShape {
   const releaseSeed = buildReleaseSeed({ units, schedules, playlists, media, contentDefaults, devices });
   return {
     units,
-    users: buildUsers(),
+    users: buildUsers().map((u) => ({ ...u, email: `${u.username}@demo.local` })),
     devices,
     pairingSessions: buildPairingSessions(),
     auditLog: buildAuditLog(),
@@ -298,6 +298,7 @@ export function buildDb(): MockDbShape {
     loginAttempts: new Map(),
     media,
     mediaJobs: new Map(),
+    outputJobs: [],
     incidents: buildIncidents(),
     deviceEvents: buildDeviceEvents(),
     sim: buildSimStates(devices),
@@ -307,5 +308,17 @@ export function buildDb(): MockDbShape {
     releases: releaseSeed.releases,
     draftStates: releaseSeed.draftStates,
     deliveryJobs: [],
+    incidentConfigs: units.map((u) => ({ unitId: u.id, recipients: [], disconnectedMinutes: 5, missingMinutes: 5 })),
+    incidentEpisodes: new Map(),
+    incidentOutbox: [],
+    plays: [],
+    queuedPlays: [],
+    announcements: [],
+    downloadPolicies: units.map((u) => ({ unitId:u.id,startMin:1320,endMin:360,days:[1,2,3,4,5,6,7],bytesPerSecond:2_000_000,scope:'PER_DEVICE' as const })),
+    screenGroups: units.filter((u) => devices.some((d) => d.unitId === u.id)).map((u) => ({
+      id: `screen-${u.id}`, unitId: u.id, name: 'Ngang Full HD', frameWidth: 1920, frameHeight: 1080,
+      x: 0, y: 0, width: 1920, height: 1080, orientation: 'LANDSCAPE' as const, fit: 'CONTAIN' as const,
+      bitrateKbps: 8000, testDurationSec: 60, deviceIds: devices.filter((d) => d.unitId === u.id).map((d) => d.id), updatedAt: new Date().toISOString(),
+    })),
   };
 }

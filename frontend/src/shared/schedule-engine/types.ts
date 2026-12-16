@@ -6,6 +6,7 @@ export const PRIORITY_RANK: Record<Priority, number> = { LOW: 1, MEDIUM: 2, HIGH
 
 /** Lịch phát: một khung giờ áp cho một thiết bị (`device`) hoặc cả đơn vị (`unit`). */
 export interface ScheduleRule {
+  campaign?: string | null;
   id: string;
   unitId: string;
   /** Phạm vi: thiết bị cụ thể hay toàn đơn vị. */

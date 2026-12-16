@@ -86,7 +86,7 @@ export const releases = {
     schedules: 'Lịch phát',
     scheduleChange: { ADDED: 'Thêm lịch', REMOVED: 'Gỡ lịch', CHANGED: 'Đổi lịch' },
     scheduleFields: {
-      title: 'tên', priority: 'ưu tiên', time: 'khung giờ', days: 'thứ', dateRange: 'khoảng ngày',
+      campaign: 'chiến dịch', title: 'tên', priority: 'ưu tiên', time: 'khung giờ', days: 'thứ', dateRange: 'khoảng ngày',
       scope: 'phạm vi', playlist: 'playlist', enabled: 'bật/tắt',
     },
     noScheduleChanges: 'Không có thay đổi lịch.',

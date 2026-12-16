@@ -8,7 +8,7 @@ export const mediaOutputSchema = z.object({
   height: z.number(),
   sizeBytes: z.number(),
   checksumSha256: z.string(),
-  status: z.enum(['PROCESSING', 'READY', 'FAILED']),
+  status: z.enum(['PENDING', 'PROCESSING', 'READY', 'FAILED']),
   path: z.string(),
 });
 

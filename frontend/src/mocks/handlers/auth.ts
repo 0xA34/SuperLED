@@ -141,16 +141,16 @@ export const authHandlers = [
       state.failures += 1;
       if (state.failures >= MAX_FAILURES_BEFORE_LOCK) {
         state.blockedUntil = now + LOCK_SECONDS * 1000;
-        addAudit({ at: new Date().toISOString(), actorType: 'USER', actorId: user?.id ?? 'anon', actorName: username, unitId: user?.unitId ?? 'u-root', action: 'AUTH_LOGIN', targetType: 'USER', targetId: user?.id ?? 'unknown', targetName: username, result: 'FAILURE', detail: 'Sai mật khẩu quá số lần cho phép' });
+        addAudit({ at: new Date().toISOString(), actorType: 'USER', actorId: user?.id ?? 'anon', actorName: username, unitId: user?.unitId ?? 'u-root', action: 'AUTH_LOGIN', targetType: 'USER', targetId: user?.id ?? 'unknown', targetName: username, result: 'FAILURE', detail: 'Sai mật khẩu quá số lần cho phép' }, [password]);
         return errorResponse(429, 'TOO_MANY_ATTEMPTS', `Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ${LOCK_SECONDS} giây.`, { retryAfterSec: LOCK_SECONDS }, { 'Retry-After': String(LOCK_SECONDS) });
       }
       const requireCaptchaNow = state.failures >= MAX_FAILURES_BEFORE_CAPTCHA;
-      addAudit({ at: new Date().toISOString(), actorType: 'USER', actorId: user?.id ?? 'anon', actorName: username, unitId: user?.unitId ?? 'u-root', action: 'AUTH_LOGIN', targetType: 'USER', targetId: user?.id ?? 'unknown', targetName: username, result: 'FAILURE', detail: 'Sai thông tin đăng nhập' });
+      addAudit({ at: new Date().toISOString(), actorType: 'USER', actorId: user?.id ?? 'anon', actorName: username, unitId: user?.unitId ?? 'u-root', action: 'AUTH_LOGIN', targetType: 'USER', targetId: user?.id ?? 'unknown', targetName: username, result: 'FAILURE', detail: 'Sai thông tin đăng nhập' }, [password]);
       return errorResponse(401, 'INVALID_CREDENTIALS', 'Tài khoản hoặc mật khẩu không đúng.', { requireCaptcha: requireCaptchaNow });
     }
 
     if (!user.isActive) {
-      addAudit({ at: new Date().toISOString(), actorType: 'USER', actorId: user.id, actorName: user.username, unitId: user.unitId, action: 'AUTH_LOGIN', targetType: 'USER', targetId: user.id, targetName: user.username, result: 'DENIED', detail: 'Tài khoản đang bị khóa' });
+      addAudit({ at: new Date().toISOString(), actorType: 'USER', actorId: user.id, actorName: user.username, unitId: user.unitId, action: 'AUTH_LOGIN', targetType: 'USER', targetId: user.id, targetName: user.username, result: 'DENIED', detail: 'Tài khoản đang bị khóa' }, [password]);
       return errorResponse(403, 'ACCOUNT_LOCKED', 'Tài khoản đang bị khóa. Liên hệ quản trị hệ thống để mở lại.');
     }
 
@@ -160,7 +160,7 @@ export const authHandlers = [
     const accessToken = randomToken('at');
     const refreshToken = randomToken('rt');
     db.sessions.set(accessToken, { accessToken, refreshToken, userId: user.id, accessExpiresAt: now + ACCESS_TTL, refreshExpiresAt: now + REFRESH_TTL, revoked: false });
-    addAudit({ at: new Date().toISOString(), actorType: 'USER', actorId: user.id, actorName: user.username, unitId: user.unitId, action: 'AUTH_LOGIN', targetType: 'USER', targetId: user.id, targetName: user.username, result: 'SUCCESS' });
+    addAudit({ at: new Date().toISOString(), actorType: 'USER', actorId: user.id, actorName: user.username, unitId: user.unitId, action: 'AUTH_LOGIN', targetType: 'USER', targetId: user.id, targetName: user.username, result: 'SUCCESS' }, [password]);
 
     return jsonResponse({
       accessToken,

@@ -272,6 +272,8 @@ export function ScheduleFormDrawer({
           <Input id="sch-title" value={values.title} maxLength={80} placeholder={t('schedules.form.titlePlaceholder')} onChange={(e) => patch({ title: e.target.value })} invalid={Boolean(touched && errors.title)} />
         </Field>
 
+        <Field label={t('schedules.form.campaign')} htmlFor="sch-campaign"><Input id="sch-campaign" maxLength={120} value={values.campaign ?? ''} onChange={(e) => patch({ campaign: e.target.value || null })} /></Field>
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t('schedules.form.priority')} htmlFor="sch-priority" hint={t('schedules.form.priorityHint')}>
             <Select id="sch-priority" value={values.priority} onChange={(e) => patch({ priority: e.target.value as ScheduleFormValues['priority'] })}>

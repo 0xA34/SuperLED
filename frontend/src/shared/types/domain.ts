@@ -192,7 +192,7 @@ export interface MediaOutput {
   height: number;
   sizeBytes: number;
   checksumSha256: string;
-  status: 'PROCESSING' | 'READY' | 'FAILED';
+  status: 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED';
   path: string;
 }
 
@@ -247,6 +247,7 @@ export type ScheduleScope = 'device' | 'unit';
  * startMin = endMin bị từ chối (validateSchedule).
  */
 export interface Schedule {
+  campaign?: string | null;
   id: string;
   unitId: string;
   title: string;
