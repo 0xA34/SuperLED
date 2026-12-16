@@ -5,7 +5,7 @@ Trạng thái dưới đây chỉ phản ánh bằng chứng tự động đã b
 | Mã | Triển khai Web / mock | Test hoặc bằng chứng | Trạng thái |
 |---|---|---|---|
 | 2.1 | `features/pairing`, `mocks/handlers/pairing.ts` | `pairing.integration.test.ts` | Phụ thuộc Box/Backend thực |
-| 2.2 | `shared/auth/permissions.ts`, `shared/lib/scope.ts`, `mocks/handlers/helpers.ts` | `permissions.test.ts`, `scope.test.ts` | Đạt tự động (mock); thiếu ma trận route × cờ đầy đủ |
+| 2.2 | `shared/auth/permissions.ts`, `shared/lib/scope.ts`, `mocks/handlers/helpers.ts` | `permissions.test.ts`, `scope.test.ts` | Đạt tự động (mock); đã kiểm menu/guard theo vai trò × cờ; API đầy đủ còn thiếu |
 | 2.3 | `shared/schedule-engine`, `mocks/simulator/deviceSimulator.ts` | `engine-rules.test.ts`, `engine-resolve.test.ts` | Phụ thuộc Box thực |
 | 3.3 | `features/screen-config`, `shared/ui/ScreenPreview.tsx` | `fit.test.ts`, `screen-config.integration.test.ts` | Phụ thuộc Box/LED thực |
 | BE-01 | `features/auth`, `mocks/handlers/auth.ts` | `login.integration.test.tsx` | Phụ thuộc Backend |
@@ -45,3 +45,12 @@ Trạng thái dưới đây chỉ phản ánh bằng chứng tự động đã b
 | NT-13 | `features/download-policy` | `policy-simulator.test.ts`, `policy.test.ts` | Phụ thuộc Box/Backend thực |
 
 Các yêu cầu AD-xx thuộc Android Player nằm ngoài phạm vi Frontend; simulator không chứng minh Android. Các bài kiểm thử UI thủ công, responsive, tương phản và hiệu năng thực chưa có bằng chứng đầy đủ. API contract hiện mới là bản kiểm kê, chưa đầy đủ request/response từng endpoint.
+
+
+## Kiểm tra chất lượng giao diện bổ sung
+
+- `src/app/guards-matrix.test.tsx`: ma trận ba vai trò × cờ cho các mục menu và component guard; **không** chứng minh mọi URL thực tế hoặc mọi endpoint.
+- `src/shared/ui/keyboard.test.tsx`: OTP, Esc và trả focus cho Dialog/Drawer; `src/app/layout/CommandPalette.test.tsx`: Esc, mũi tên và Enter trên Command Palette.
+- `src/shared/ui/states.test.tsx`: trạng thái bảng dùng chung và thông báo các mã HTTP. Chưa phải smoke test tất cả trang.
+- Phân trang server mock được kiểm thử trong `media.integration.test.ts`, `audit.integration.test.ts`, `reports.integration.test.ts`, `releases.integration.test.ts`; xem giới hạn tính nhất quán khi xuất CSV trong hợp đồng API.
+- Chưa có bằng chứng kiểm thử WCAG AA, mọi breakpoint, toàn bộ luồng bằng bàn phím hoặc các kịch bản tại Box/LED thật.

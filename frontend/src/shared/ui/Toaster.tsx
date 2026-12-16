@@ -1,5 +1,6 @@
 import { useToastStore, type ToastTone } from './toast-store';
 import { cx } from '@/shared/lib/cx';
+import { t } from '@/shared/i18n';
 import { IconCircleCheck, IconCircleAlert, IconInfo, IconTriangleAlert, IconX } from './icons/status';
 
 const TONE: Record<ToastTone, { cls: string; icon: JSX.Element }> = {
@@ -38,7 +39,7 @@ export function Toaster() {
             </div>
             <button
               type="button"
-              aria-label="Đóng thông báo"
+              aria-label={t('common.actions.close')}
               onClick={() => dismiss(tst.id)}
               className="-mr-1 shrink-0 rounded-sm p-0.5 opacity-70 transition-opacity hover:opacity-100"
             >

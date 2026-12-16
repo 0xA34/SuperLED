@@ -85,7 +85,7 @@ Các cờ theo đơn vị: `reports` (VH-03), `contentExpiry` (VH-04), `announce
 - [Kiểm kê hợp đồng API — chưa đầy đủ](docs/api-contract.md).
 - [Truy vết SRS và trạng thái bằng chứng](docs/srs-traceability.md).
 - [Checklist nghiệm thu thủ công và tích hợp](docs/handover-checklist.md).
-- Ma trận vai trò × route × cờ, smoke test tất cả trạng thái, bàn phím toàn luồng, tương phản AA và responsive chưa được chứng minh đầy đủ.
-- Danh sách media, nhật ký và báo cáo chưa phân trang thật phía server. `audit:code` đang thất bại với các phát hiện cần xử lý; xem trực tiếp lệnh để có số liệu mới nhất.
+- Ma trận menu/guard × vai trò × cờ đã có test; kiểm tra mọi URL/endpoint, smoke test tất cả trạng thái, bàn phím toàn luồng, tương phản AA và responsive chưa được chứng minh đầy đủ.
+- Các trang media, nhật ký và báo cáo đã phân trang phía mock server; các luồng chọn media khác vẫn lấy danh sách đầy đủ. `audit:code` đang thất bại với các phát hiện cần xử lý; xem trực tiếp lệnh để có số liệu mới nhất.
 - CAPTCHA hiện hiển thị SVG dưới dạng ảnh; khi tích hợp Backend cần xác nhận định dạng và chính sách an toàn tương thích.
 - Chưa xác nhận Backend, Box/LED thật, hiệu năng thật hoặc an toàn phía server. Không có email thật.

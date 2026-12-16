@@ -1,3 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchPlays } from './api';
-export function usePlays(){return useQuery({queryKey:['reports','plays'],queryFn:({signal})=>fetchPlays(signal),refetchInterval:30000});}
+import type { PlayFilters } from './types';
+export function usePlays(filters:PlayFilters,enabled:boolean){return useQuery({queryKey:['reports','plays',filters],queryFn:({signal})=>fetchPlays(filters,signal),refetchInterval:30000,enabled});}

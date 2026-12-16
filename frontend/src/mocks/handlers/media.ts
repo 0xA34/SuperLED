@@ -14,6 +14,7 @@ import { validateUploadFile, isSimulatedCorrupt } from '@/shared/lib/upload';
 import { validateExpiryInput } from '@/shared/lib/expiry';
 import { enqueueMediaJob, listMediaJobs } from '../simulator/mediaQueue';
 import { buildMediaUsage } from '../db/seed-usage';
+import { collectFacets,filterMedia,summarizeStorageByUnit,type MediaFilter } from '@/features/media/logic';
 import type { MediaFile } from '@/shared/types/domain';
 import type { MockUser } from '../db/types';
 
@@ -35,12 +36,21 @@ export const mediaHandlers = [
     return withAuth(request, (ctx) => {
       const chaos = chaosGuard();
       if (chaos) return chaos;
-      const visible = visibleMedia(ctx);
+      const all = visibleMedia(ctx); const params = new URL(request.url).searchParams;
+      const scope = params.getAll('scope'); const visible = scope.length ? all.filter((m) => scope.includes(m.unitId)) : all;
       const ids = new Set(visible.map((m) => m.id));
       const jobs = listMediaJobs()
         .filter((j) => ids.has(j.mediaId))
         .map((j) => ({ mediaId: j.mediaId, state: j.state, progress: j.progress }));
-      return jsonResponse({ media: visible, jobs });
+      if (!params.has('page')) return jsonResponse({ media: visible, jobs });
+      const filter:MediaFilter = {search:params.get('search')??'',folder:params.get('folder')??'all',tag:params.get('tag')??'all',status:(params.get('status')??'all') as MediaFilter['status'],type:(params.get('type')??'all') as MediaFilter['type'],unitId:params.get('unitId')??'all'};
+      const filtered=filterMedia(visible,filter);const readable = ctxReadableUnits(ctx); const units=getDb().units.filter((u)=>readable.has(u.id) && (!scope.length || scope.includes(u.id)));
+      const order=params.get('sort');const direction=params.get('direction')==='desc'?-1:1;
+      const keys:Record<string,(item:MediaFile)=>string|number>={name:(m)=>m.name.toLowerCase(),type:(m)=>m.type,size:(m)=>m.sizeBytes,duration:(m)=>m.durationSec,unit:(m)=>units.find((u)=>u.id===m.unitId)?.name??m.unitId,status:(m)=>m.status,uploadedAt:(m)=>m.uploadedAt};
+      const get=order?keys[order]:undefined;if(get)filtered.sort((a,b)=>{const x=get(a),y=get(b);return direction*(typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'vi'));});
+      const requested=Number(params.get('page'));const page=Number.isSafeInteger(requested)&&requested>0?requested:1;const pageSize=20;
+      const pageMedia=filtered.slice((page-1)*pageSize,page*pageSize);const pageIds=new Set(pageMedia.map((m)=>m.id));
+      return jsonResponse({media:pageMedia,jobs:jobs.filter((j)=>pageIds.has(j.mediaId)),activeJobs:jobs.length>0,total:filtered.length,page,pageSize,facets:collectFacets(visible),storage:summarizeStorageByUnit(visible,units),unitIds:[...new Set(visible.map((m)=>m.unitId))]});
     });
   }),
 

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteMedia, fetchMedia, fetchMediaDetail, updateMediaExpiry, uploadMedia, type MediaListResult } from './api';
+import { deleteMedia, fetchMedia, fetchMediaPage, fetchMediaDetail, updateMediaExpiry, uploadMedia, type MediaListResult } from './api';
 import { toast } from '@/shared/ui/toast-store';
 import { t } from '@/shared/i18n';
 import type { MediaDto } from './types';
@@ -74,4 +74,9 @@ export function selectableReason(m: Pick<MediaDto, 'status'>): string | null {
   if (m.status === 'READY') return null;
   if (m.status === 'FAILED') return t('media.errors.lockedFailed');
   return t('media.errors.lockedProcessing');
+}
+
+/** FE-03: truy vấn theo trang; công việc xử lý ở trang khác vẫn giữ nhịp poll. */
+export function useMediaPage(args:Parameters<typeof fetchMediaPage>[0],enabled:boolean) {
+ return useQuery({queryKey:['media','page',args],queryFn:({signal})=>fetchMediaPage(args,signal),enabled,refetchInterval:(query)=>query.state.data?.activeJobs?650:20_000});
 }

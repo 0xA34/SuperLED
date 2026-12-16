@@ -1,6 +1,7 @@
 import * as RDialog from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
 import { cx } from '@/shared/lib/cx';
+import { useReturnFocus } from './useReturnFocus';
 import { t } from '@/shared/i18n';
 import { IconX } from './icons/status';
 
@@ -22,12 +23,15 @@ export function Drawer({
   footer?: ReactNode;
   width?: 'sm' | 'md' | 'lg';
 }) {
+  const focusHandlers = useReturnFocus();
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl' }[width];
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-[var(--scrim)]" />
         <RDialog.Content
+          {...focusHandlers}
+          {...(!subtitle ? {'aria-describedby': undefined} : {})}
           className={cx(
             'fixed inset-y-0 right-0 z-[var(--z-modal)] flex w-full flex-col border-l border-line bg-surface shadow-pop focus:outline-none',
             'data-[state=open]:animate-[slideIn_var(--dur-2)_var(--ease)]',

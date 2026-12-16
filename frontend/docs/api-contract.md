@@ -83,3 +83,12 @@ Cột quyền là kết quả quét tĩnh, không thay thế kiểm tra theo ph�
 ## Simulator và WSS
 
 Simulator nội bộ phát sự kiện `heartbeat`, `went-offline`, `came-online`, `revoked-returned-to-pairing`, `delivery-received`, `delivery-activated`, `delivery-failed`; payload TypeScript chính xác nằm tại `src/mocks/simulator/deviceSimulator.ts` (`SimEvent`). Đây là sự kiện **nội bộ**, chưa phải giao thức WSS đã thỏa thuận; Backend/Box phải thống nhất tên, payload, xác thực, thứ tự, retry và phiên bản giao thức.
+
+## Phân trang Web Admin (mới, cần Backend xác nhận tương thích)
+
+Ba endpoint dưới đây chỉ trả một trang khi client gửi `page`; không có `page` vẫn trả toàn bộ để hỗ trợ các luồng cũ đang lựa chọn nội dung. `scope` là query parameter lặp lại; server **phải** giao với phạm vi đã xác thực, không được coi tham số này là quyền. Kích thước trang hiện cố định, đánh số từ 1. Các phản hồi phải giữ bộ lọc và kiểm tra quyền/cờ trước khi tính tổng.
+
+- `GET /api/v1/audit?page=1&scope=<id>&unit=<id>&action=<action>&result=<result>&search=<text>&from=<ISO>&to=<ISO>&sort=asc|desc`: cần `audit.view`. Response `{entries,total,page,pageSize,actions}`; `entries` theo `auditEntrySchema`, `pageSize=25`, `actions` lấy từ phạm vi nhìn thấy. Chỉ `sort` theo thời điểm. 401/403/503 tương ứng phiên, quyền hoặc chaos mock; tham số sai chưa được mock validate đầy đủ.
+- `GET /api/v1/reports/plays?page=1&scope=<id>&unit=<id>&device=<substring>&media=<substring>&campaign=<substring>&from=<ISO>&to=<ISO>&sort=asc|desc`: cần `reports.view`, cờ `reports` và quyền với từng Box. Response `{plays,total,page,pageSize,counts,sync}` theo `playsSchema`, `pageSize=50`; `counts` và `sync` là tổng hợp **toàn bộ** kết quả lọc, không chỉ trang. UI tải lần lượt mọi trang để xuất CSV. Kết quả có thể thay đổi giữa các trang nếu dữ liệu đang ghi; Backend thật cần snapshot/cursor để xuất nhất quán.
+- `GET /api/v1/media?page=1&scope=<id>&search=<text>&folder=<folder>&tag=<tag>&status=<status>&type=<type>&unitId=<id>&sort=<field>&direction=asc|desc`: phạm vi được xác thực; response `{media,jobs,activeJobs,total,page,pageSize,facets,storage,unitIds}` theo `mediaPageSchema`, `pageSize=20`. `facets`/`storage` tính theo phạm vi được chọn trước khi áp dụng lọc. Các khóa sort: `name`, `type`, `size`, `duration`, `unit`, `status`, `uploadedAt`.
+- `GET /api/v1/releases/unit/:unitId?historyPage=1`: lịch sử trả 20 dòng, thêm `historyPage`, `historyTotal`; có thể truy xuất trang kế tiếp, các phần draft/diff vẫn trong response. Quyền, scope và cờ giữ nguyên handler.

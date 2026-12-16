@@ -20,7 +20,7 @@ export interface Column<T> {
   hideBelow?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
-type SortState = { key: string; dir: 'asc' | 'desc' } | null;
+export type SortState = { key: string; dir: 'asc' | 'desc' } | null;
 
 const HIDE: Record<string, string> = {
   sm: 'hidden sm:table-cell',
@@ -49,6 +49,8 @@ export interface DataTableProps<T> {
   defaultPageSize?: number;
   caption?: string;
   density?: 'normal' | 'comfortable';
+  serverSort?: SortState;
+  onServerSortChange?: (sort: SortState) => void;
 }
 
 /** Bảng dữ liệu có sắp xếp, chọn dòng, phân trang, đủ 4 trạng thái loading/empty/error/data. */
@@ -69,13 +71,15 @@ export function DataTable<T>({
   defaultPageSize = 15,
   caption,
   density = 'normal',
+  serverSort, onServerSortChange,
 }: DataTableProps<T>) {
-  const [sort, setSort] = useState<SortState>(null);
+  const [localSort, setLocalSort] = useState<SortState>(null);
+  const sort = onServerSortChange ? serverSort ?? null : localSort;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(defaultPageSize);
 
   const sorted = useMemo(() => {
-    if (!sort) return rows;
+    if (!sort || onServerSortChange) return rows;
     const col = columns.find((c) => c.key === sort.key);
     if (!col?.sortValue) return rows;
     const get = col.sortValue;
@@ -86,18 +90,15 @@ export function DataTable<T>({
       if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
       return String(va).localeCompare(String(vb), 'vi') * dir;
     });
-  }, [rows, sort, columns]);
+  }, [rows, sort, columns, onServerSortChange]);
 
   const totalPages = paginate ? Math.max(1, Math.ceil(sorted.length / pageSize)) : 1;
   const safePage = Math.min(page, totalPages);
   const visible = paginate ? sorted.slice((safePage - 1) * pageSize, safePage * pageSize) : sorted;
 
   const toggleSort = (key: string): void => {
-    setSort((s) => {
-      if (!s || s.key !== key) return { key, dir: 'asc' };
-      if (s.dir === 'asc') return { key, dir: 'desc' };
-      return null;
-    });
+    const next: SortState = !sort || sort.key !== key ? {key,dir:'asc'} : sort.dir === 'asc' ? {key,dir:'desc'} : null;
+    if(onServerSortChange) onServerSortChange(next); else setLocalSort(next);
   };
 
   const allSelected = selectable && visible.length > 0 && visible.every((r) => selectedIds?.includes(rowKey(r)));
@@ -120,7 +121,7 @@ export function DataTable<T>({
       {loading ? (
         <TableSkeleton rows={6} cols={Math.min(columns.length + (selectable ? 1 : 0), 6)} />
       ) : error ? (
-        <ErrorState compact onRetry={onRetry} description={error instanceof Error ? error.message : undefined} />
+        <ErrorState compact onRetry={onRetry} error={error} />
       ) : rows.length === 0 ? (
         <div>{empty ?? t('common.table.noRows')}</div>
       ) : (

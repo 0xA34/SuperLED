@@ -21,8 +21,10 @@ import { unitUsers } from './parts/units-users';
 import { screenConfig } from './parts/screen-config';
 import { audit } from './parts/audit';
 import { releases } from './parts/releases';
+import { pagination } from './parts/pagination';
 
 export const vi = {
+  pagination,
   app,
   common,
   nav,

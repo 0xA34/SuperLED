@@ -1,4 +1,4 @@
-import { DataTable, type Column } from '@/shared/ui/DataTable';
+import { DataTable, type Column, type SortState } from '@/shared/ui/DataTable';
 import { MediaStatusBadge } from '@/shared/ui/StatusBadge';
 import { Tooltip } from '@/shared/ui/Tooltip';
 import { IconLock } from '@/shared/ui/icons/actions';
@@ -19,6 +19,7 @@ export function MediaList({
   onOpen,
   selectableIds,
   empty,
+  sort, onSortChange,
 }: {
   media: MediaDto[];
   unitName: (unitId: string) => string;
@@ -27,6 +28,8 @@ export function MediaList({
   onOpen: (m: MediaDto) => void;
   selectableIds: ReadonlySet<string>;
   empty?: React.ReactNode;
+  sort: SortState;
+  onSortChange: (sort: SortState) => void;
 }) {
   const columns: Column<MediaDto>[] = [
     {
@@ -116,8 +119,8 @@ export function MediaList({
       onRowClick={(m) => {
         if (selectableIds.has(m.id) || m.status !== 'FAILED') onOpen(m);
       }}
-      paginate
-      defaultPageSize={20}
+      serverSort={sort}
+      onServerSortChange={onSortChange}
       caption={t('media.title')}
       empty={empty}
     />

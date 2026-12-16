@@ -3,6 +3,7 @@ import {
   mediaDeleteResponseSchema,
   mediaDetailSchema,
   mediaListSchema,
+  mediaPageSchema,
   mediaMutationSchema,
   mediaUploadResponseSchema,
   type MediaDto,
@@ -49,4 +50,11 @@ export async function updateMediaExpiry(mediaId: string, startAt: string | null,
 
 export async function deleteMedia(mediaId: string): Promise<{ deleted: boolean; physicalDeleteDelayed: boolean }> {
   return mediaDeleteResponseSchema.parse(await api.delete<unknown>(`/media/${encodeURIComponent(mediaId)}`));
+}
+
+/** FE-03 — trang media sau khi server áp dụng phạm vi và bộ lọc. */
+export async function fetchMediaPage(args:{page:number;scope:string[];filter:import('./logic').MediaFilter;sort:import('@/shared/ui/DataTable').SortState},signal?:AbortSignal) {
+ const params=new URLSearchParams({page:String(args.page),...args.filter});args.scope.forEach((id)=>params.append('scope',id));
+ if(args.sort){params.set('sort',args.sort.key);params.set('direction',args.sort.dir);}
+ return mediaPageSchema.parse(await api.get<unknown>(`/media?${params}`,{signal}));
 }

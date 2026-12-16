@@ -3,7 +3,7 @@ import { useSessionStore } from '@/shared/auth/session-store';
 import { hasPermission, permissionDeniedReasonKey, type Permission } from '@/shared/auth/permissions';
 import { t } from '@/shared/i18n';
 import { useScope } from '@/shared/hooks/useUnits';
-import { EmptyState } from '@/shared/ui/States';
+import { EmptyState, SkeletonText } from '@/shared/ui/States';
 import { Button } from '@/shared/ui/Button';
 import { IconLock } from '@/shared/ui/icons/actions';
 import type { FeatureKey } from '@/shared/types/domain';
@@ -50,7 +50,7 @@ export function RequirePermission({ permission, children }: { permission: Permis
 export function RequireFeature({ feature, children }: { feature: FeatureKey; children: React.ReactNode }) {
   const user = useSessionStore((s) => s.user);
   const scope = useScope(user);
-  if (scope.isLoading) return null;
+  if (scope.isLoading) return <SkeletonText lines={4} />;
   if (!scope.features[feature]) {
     return <ForbiddenPage reason={t('scope.featuresOff')} />;
   }

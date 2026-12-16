@@ -11,7 +11,16 @@ export const reportHandlers=[
  http.get('*/api/v1/reports/plays',async({request})=>withAuth(request,(ctx)=>{
   const denied=requirePermission(ctx,'reports.view');if(denied)return denied;const db=getDb();const units=ctxReadableUnits(ctx);
   const enabled=db.units.filter((u)=>units.has(u.id)&&u.features.reports);if(!enabled.length)return errorResponse(403,'FEATURE_DISABLED','Chưa bật báo cáo trong phạm vi.');
-  return jsonResponse({plays:db.plays.filter((p)=>enabled.some((u)=>u.id===p.unitId)&&canAccessDevice(ctx,p.deviceId,p.unitId))});
+  const params=new URL(request.url).searchParams;const scope=params.getAll('scope');
+  const query=(name:string)=> (params.get(name)??'').trim().toLowerCase();
+  const from=params.get('from');const to=params.get('to');
+  const matching=db.plays.filter((p)=>enabled.some((u)=>u.id===p.unitId)&&canAccessDevice(ctx,p.deviceId,p.unitId)&&(!scope.length||scope.includes(p.unitId))&&(!query('unit')||p.unitId===params.get('unit'))&&(!query('device')||p.deviceId.toLowerCase().includes(query('device')))&&(!query('media')||p.mediaId.toLowerCase().includes(query('media')))&&(!query('campaign')||(p.campaign??'').toLowerCase().includes(query('campaign')))&&(!from||Date.parse(p.startedAt)>=Date.parse(from))&&(!to||Date.parse(p.startedAt)<=Date.parse(to)));
+  const counts={COMPLETED:0,INTERRUPTED:0,ERROR:0,UNKNOWN:0};const sync=new Map<string,string>();
+  for(const p of matching){counts[p.result]++;const prev=sync.get(p.deviceId);if(!prev||p.receivedAt>prev)sync.set(p.deviceId,p.receivedAt);}
+  const order = params.get('sort'); if (order === 'asc' || order === 'desc') matching.sort((a,b) => (order === 'asc' ? 1 : -1) * a.startedAt.localeCompare(b.startedAt));
+  const requested=Number(params.get('page')??'1');const page=Number.isSafeInteger(requested)&&requested>0?requested:1;const pageSize=50;
+  const plays=params.has('page')?matching.slice((page-1)*pageSize,page*pageSize):matching;
+  return jsonResponse({plays,total:matching.length,page,pageSize,counts,sync:[...sync].map(([deviceId,receivedAt])=>({deviceId,receivedAt}))});
  })),
  http.post('*/api/v1/reports/plays/sync',async({request})=>withAuth(request,async(ctx)=>{
   const denied=requirePermission(ctx,'reports.view');if(denied)return denied;const db=getDb();const data=inputSchema.safeParse(await request.json().catch(()=>({})));if(!data.success)return errorResponse(422,'INVALID_PLAYS','Lô lượt phát không hợp lệ.');

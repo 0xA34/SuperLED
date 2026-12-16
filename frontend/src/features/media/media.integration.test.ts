@@ -176,4 +176,14 @@ describe('FE-03 · Media — tích hợp qua MSW', () => {
     expect(r.body.physicalDeleteDelayed).toBe(true);
     expect(getDb().media.some((m) => m.id === used!.id)).toBe(false);
   });
+  it('lọc, sắp xếp và phân trang media trong phạm vi ở mock server', async () => {
+    const token = await login('hcm.admin'); const db = getDb(); const seed = db.media.find((m) => m.unitId === 'u-hcm')!;
+    for (let i=0;i<45;i++) db.media.push({...seed,id:`page-media-${i}`,name:`Page Media ${String(i).padStart(2,'0')}`,folder:'Trang thử'});
+    const first=await call('GET','/media?page=1&scope=u-hcm&folder=Trang%20th%E1%BB%AD&sort=name&direction=desc',token);
+    const last=await call('GET','/media?page=3&scope=u-hcm&folder=Trang%20th%E1%BB%AD&sort=name&direction=desc',token);
+    expect(first.status).toBe(200);expect(first.body.total).toBe(45);expect(first.body.media).toHaveLength(20);expect(last.body.media).toHaveLength(5);
+    expect((first.body.media as {id:string}[])[0]?.id).toBe('page-media-44');
+    const out=await call('GET','/media?page=1&scope=u-hn',token);expect(out.body.media).toEqual([]);expect((out.body.storage as {byUnit:unknown[]}).byUnit).toEqual([]);
+  });
+
 });

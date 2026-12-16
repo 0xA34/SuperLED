@@ -1,6 +1,7 @@
 import * as RDialog from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
 import { cx } from '@/shared/lib/cx';
+import { useReturnFocus } from './useReturnFocus';
 import { t } from '@/shared/i18n';
 import { IconX } from './icons/status';
 import { Button } from './Button';
@@ -23,12 +24,15 @@ export function Dialog({
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
 }) {
+  const focusHandlers = useReturnFocus();
   const width = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' }[size];
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-[var(--scrim)] data-[state=open]:animate-[fadeIn_var(--dur-2)_var(--ease)]" />
         <RDialog.Content
+          {...focusHandlers}
+          {...(!description ? {'aria-describedby': undefined} : {})}
           className={cx(
             'fixed left-1/2 top-1/2 z-[var(--z-modal)] flex max-h-[88vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
             'rounded-lg border border-line bg-surface shadow-pop focus:outline-none',

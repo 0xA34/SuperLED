@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from '@/shared/lib/cx';
+import { ApiError } from '@/shared/lib/api';
 import { t } from '@/shared/i18n';
 import { IconCircleX, IconLoader } from './icons/status';
 import { IconArrowRight } from './icons/extra';
@@ -98,13 +99,18 @@ export function ErrorState({
   onRetry,
   compact = false,
   code,
+  error,
 }: {
   title?: string;
   description?: ReactNode;
   onRetry?: () => void;
   compact?: boolean;
   code?: string;
+  error?: unknown;
 }) {
+  const status = error instanceof ApiError ? error.status : undefined;
+  const known = status !== undefined && [401,403,404,409,422,429,503].includes(status);
+  const hint = known ? t(`common.state.http${status}`) : description ?? t('common.state.errorHint');
   return (
     <div
       role="alert"
@@ -118,8 +124,8 @@ export function ErrorState({
       </div>
       <div className="max-w-md">
         <p className={cx('font-semibold text-ink', compact ? 'text-sm' : 'text-md')}>{title ?? t('common.state.errorTitle')}</p>
-        <p className="mt-1 text-xs leading-relaxed text-ink-3">{description ?? t('common.state.errorHint')}</p>
-        {code ? <p className="mt-1 font-mono text-2xs text-ink-3">Mã lỗi: {code}</p> : null}
+        <p className="mt-1 text-xs leading-relaxed text-ink-3">{hint}</p>
+        {code ? <p className="mt-1 font-mono text-2xs text-ink-3">{t('common.state.errorCode',{code})}</p> : null}
       </div>
       {onRetry ? (
         <button
@@ -127,7 +133,7 @@ export function ErrorState({
           onClick={onRetry}
           className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-3"
         >
-          Thử lại
+          {t('common.actions.retry')}
           <IconArrowRight width={13} height={13} />
         </button>
       ) : null}

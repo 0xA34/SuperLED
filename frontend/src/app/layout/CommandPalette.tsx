@@ -11,6 +11,7 @@ import { useVisibleNav } from './useVisibleNav';
 import { Icon, type IconName } from '@/shared/ui/icons';
 import { IconSearch } from '@/shared/ui/icons/nav';
 import { Spinner } from '@/shared/ui/States';
+import { useReturnFocus } from '@/shared/ui/useReturnFocus';
 
 const searchResultSchema = z.object({
   devices: z.array(z.object({ id: z.string(), name: z.string(), sub: z.string() })),
@@ -37,6 +38,7 @@ export function CommandPalette() {
   const setOpen = usePaletteStore((s) => s.setOpen);
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const focusHandlers = useReturnFocus();
   const [q, setQ] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const { sections } = useVisibleNav();
@@ -53,7 +55,8 @@ export function CommandPalette() {
       setQ('');
       setActiveIndex(0);
       // Focus sau khi Radix mount nội dung.
-      window.setTimeout(() => inputRef.current?.focus(), 20);
+      const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
+      return () => window.clearTimeout(timer);
     }
   }, [open]);
 
@@ -136,6 +139,8 @@ export function CommandPalette() {
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-[var(--scrim)]" />
         <RDialog.Content
+          {...focusHandlers}
+          aria-describedby={undefined}
           aria-label={t('palette.title')}
           className="fixed left-1/2 top-[12vh] z-[var(--z-modal)] flex max-h-[70vh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-pop focus:outline-none"
         >
@@ -149,6 +154,10 @@ export function CommandPalette() {
               onKeyDown={onKeyDown}
               placeholder={t('palette.placeholder')}
               aria-label={t('palette.placeholder')}
+              role="combobox"
+              aria-expanded="true"
+              aria-controls="palette-options"
+              aria-autocomplete="list"
               aria-activedescendant={entries[activeIndex] ? `palette-opt-${entries[activeIndex].id}` : undefined}
               className="h-7 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
               autoComplete="off"
@@ -156,7 +165,7 @@ export function CommandPalette() {
             />
             {isFetching ? <Spinner label="" /> : <kbd>Esc</kbd>}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-1.5" role="listbox" aria-label={t('palette.title')}>
+          <div className="min-h-0 flex-1 overflow-y-auto p-1.5" role="listbox" id="palette-options" aria-label={t('palette.title')}>
             {q.trim().length === 1 ? <p className="px-3 py-6 text-center text-xs text-ink-3">{t('palette.minChars')}</p> : null}
             {q.trim().length >= 2 && entries.length === 0 && !isFetching ? (
               <p className="px-3 py-6 text-center text-xs text-ink-3">{t('palette.noResults', { q: q.trim() })}</p>

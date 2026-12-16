@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { MOCK_ENABLED } from '@/shared/config/mock';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Page, PageHeader } from '@/shared/ui/Page';
 import { Button } from '@/shared/ui/Button';
@@ -9,8 +10,10 @@ import { useSessionStore } from '@/shared/auth/session-store';
 import { usePermission } from '@/shared/auth/usePermission';
 import { useScope } from '@/shared/hooks/useUnits';
 import { formatTime } from '@/shared/lib/datetime';
-import { useMediaQuery } from '../hooks';
-import { EMPTY_MEDIA_FILTER, collectFacets, filterMedia, summarizeStorageByUnit, type MediaFilter } from '../logic';
+import { useMediaPage } from '../hooks';
+import { ServerPagination } from '@/shared/ui/ServerPagination';
+import type { SortState } from '@/shared/ui/DataTable';
+import { EMPTY_MEDIA_FILTER, type MediaFilter } from '../logic';
 import { MediaStorageSummary } from '../components/MediaStorageSummary';
 import { MediaCard } from '../components/MediaCard';
 import { MediaList } from '../components/MediaList';
@@ -29,9 +32,13 @@ import { IconInfo } from '@/shared/ui/icons/status';
 export default function MediaPage() {
   const user = useSessionStore((s) => s.user);
   const scope = useScope(user);
-  const mediaQ = useMediaQuery();
   const uploadPerm = usePermission('media.upload');
-  const [filter, setFilter] = useState<MediaFilter>(EMPTY_MEDIA_FILTER);
+  const [filter, setFilterValue] = useState<MediaFilter>(EMPTY_MEDIA_FILTER);
+  const [page,setPage] = useState(1); const [sort,setSort] = useState<SortState>(null);
+  const scopeKey = [...scope.visibleUnitIds].sort().join(',');
+  useEffect(()=>{setPage(1);},[scopeKey]);
+  const setFilter = (value:MediaFilter) => {setPage(1);setFilterValue(value);};
+  const mediaQ = useMediaPage({page,filter,sort,scope:[...scope.visibleUnitIds].sort()},!scope.isLoading && scope.visibleUnitIds.size>0);
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [params, setParams] = useSearchParams();
@@ -43,11 +50,11 @@ export default function MediaPage() {
   };
 
   const nowMs = Date.now();
-  const inScope = useMemo(() => (mediaQ.data?.media ?? []).filter((m) => scope.visibleUnitIds.has(m.unitId)), [mediaQ.data, scope.visibleUnitIds]);
-  const filtered = useMemo(() => filterMedia(inScope, filter), [inScope, filter]);
-  const facets = useMemo(() => collectFacets(inScope), [inScope]);
-  const storage = useMemo(() => summarizeStorageByUnit(inScope, scope.units), [inScope, scope.units]);
-  const unitOptions = useMemo(() => scope.units.filter((u) => inScope.some((m) => m.unitId === u.id)), [scope.units, inScope]);
+  const inScope = useMemo(() => mediaQ.data?.media ?? [], [mediaQ.data?.media]);
+  const filtered = inScope;
+  const facets = mediaQ.data?.facets ?? {folders:[],tags:[]};
+  const storage = mediaQ.data?.storage ?? {byUnit:[],totalBytes:0,totalCount:0};
+  const unitOptions = scope.units.filter((u) => (mediaQ.data?.unitIds ?? []).includes(u.id));
   const unitName = (id: string): string => scope.units.find((u) => u.id === id)?.name ?? id;
   const selectableIds = useMemo(() => new Set(inScope.filter((m) => m.status === 'READY').map((m) => m.id)), [inScope]);
   const dirty = JSON.stringify(filter) !== JSON.stringify(EMPTY_MEDIA_FILTER);
@@ -58,10 +65,10 @@ export default function MediaPage() {
   const emptyFiltered = (
     <EmptyState
       icon={<IconFolder width={20} height={20} />}
-      title={inScope.length === 0 ? t('media.empty.title') : t('media.empty.filtered')}
-      description={inScope.length === 0 ? t('media.empty.description') : undefined}
+      title={storage.totalCount === 0 ? t('media.empty.title') : t('media.empty.filtered')}
+      description={storage.totalCount === 0 ? t('media.empty.description') : undefined}
       action={
-        inScope.length === 0 ? (
+        storage.totalCount === 0 ? (
           <Button variant="primary" size="sm" iconLeft={<IconUpload width={14} height={14} />} lockedReason={uploadPerm.allowed ? null : uploadPerm.reason} onClick={() => setUploadOpen(true)}>
             {t('media.empty.action')}
           </Button>
@@ -179,12 +186,14 @@ export default function MediaPage() {
               ))}
             </div>
           ) : (
-            <MediaList media={filtered} unitName={unitName} nowMs={nowMs} timezone={scope.timezone} onOpen={(m) => setFocusId(m.id)} selectableIds={selectableIds} empty={emptyFiltered} />
+            <MediaList media={filtered} unitName={unitName} nowMs={nowMs} timezone={scope.timezone} onOpen={(m) => setFocusId(m.id)} selectableIds={selectableIds} empty={emptyFiltered} sort={sort} onSortChange={(value)=>{setPage(1);setSort(value);}} />
           )}
 
-          <Banner tone="idle" icon={<IconInfo width={14} height={14} />}>
+          {mediaQ.data && <ServerPagination page={page} total={mediaQ.data.total} pageSize={mediaQ.data.pageSize} onPageChange={setPage}/>}
+
+          {MOCK_ENABLED && <Banner tone="idle" icon={<IconInfo width={14} height={14} />}>
             {t('media.simulate.corruptHint')}
-          </Banner>
+          </Banner>}
         </>
       )}
 

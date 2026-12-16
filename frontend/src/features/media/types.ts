@@ -51,6 +51,7 @@ export const mediaJobSchema = z.object({
 export type MediaJobDto = z.infer<typeof mediaJobSchema>;
 
 export const mediaListSchema = z.object({ media: z.array(mediaSchema), jobs: z.array(mediaJobSchema).optional() });
+export const mediaPageSchema = mediaListSchema.extend({total:z.number().int().nonnegative(),page:z.number().int().positive(),pageSize:z.number().int().positive(),activeJobs:z.boolean(),facets:z.object({folders:z.array(z.string()),tags:z.array(z.string())}),storage:z.object({totalBytes:z.number(),totalCount:z.number(),byUnit:z.array(z.object({unitId:z.string(),unitName:z.string(),usedBytes:z.number(),readyBytes:z.number(),count:z.number(),readyCount:z.number()}))}),unitIds:z.array(z.string())});
 export const mediaUploadResponseSchema = z.object({ created: z.array(z.string()) });
 export const mediaDeleteResponseSchema = z.object({ deleted: z.boolean(), physicalDeleteDelayed: z.boolean() });
 export const mediaMutationSchema = z.object({ media: mediaSchema });
