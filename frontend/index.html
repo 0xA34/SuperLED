@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Web Admin — Hệ thống quản lý và điều khiển trình chiếu màn hình LED tập trung" />
+    <title>LED Center · Điều khiển trình chiếu LED</title>
+    <script>
+      // Áp dụng theme trước khi paint để tránh nháy nền sai màu.
+      (function () {
+        try {
+          var t = localStorage.getItem('led-theme') || 'dark';
+          var m = t === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+          document.documentElement.dataset.theme = m;
+          document.documentElement.style.colorScheme = m;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
