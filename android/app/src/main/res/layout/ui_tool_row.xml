@@ -1,0 +1,11 @@
+<Button xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    style="@style/LedButton.Secondary"
+    android:focusable="true"
+    android:minHeight="@dimen/button_height"
+    android:paddingHorizontal="@dimen/space_6"
+    android:paddingVertical="@dimen/space_3"
+    android:background="@drawable/control_menu"
+    android:foreground="@drawable/focus_selector"
+    android:gravity="center_vertical" />

@@ -6,9 +6,9 @@
 
     <!-- Màn nhập địa chỉ máy chủ -->
     <string name="setup_title">Kết nối máy chủ LED</string>
-    <string name="setup_description">Nhập địa chỉ máy chủ LED Control. Đổi sang máy chủ khác thì Box phải ghép lại.</string>
-    <string name="setup_hint" translatable="false">http://192.168.1.20:8879</string>
-    <string name="setup_examples">Ví dụ:\n• Cùng mạng LAN: http://192.168.1.20:8879\n• Máy ảo Android Studio: http://10.0.2.2:8879\n• Qua Internet: https://led.congty.vn</string>
+    <string name="setup_description">Nhập địa chỉ máy chủ. Đổi sang máy chủ khác thì Box phải ghép lại.</string>
+    <string name="setup_hint" translatable="false">https://led.example.org</string>
+    <string name="setup_examples">HTTPS · https://led.example.org\nPilot LAN · http://192.0.2.10:8879\nMáy ảo · http://10.0.2.2:8879</string>
     <string name="setup_connect">Kết nối</string>
     <string name="setup_cancel">Huỷ</string>
     <string name="setup_invalid">Nhập URL HTTPS. Bản pilot cũng chấp nhận HTTP nội bộ.</string>
@@ -17,22 +17,22 @@
     <string name="setup_change">Đổi máy chủ</string>
 
     <!-- Màn ghép thiết bị -->
-    <string name="pair_label">MÃ GHÉP THIẾT BỊ</string>
+    <string name="pair_label">Mã ghép 6 số</string>
     <string name="pair_placeholder" translatable="false">––– –––</string>
     <string name="pair_valid_for">Mã còn hiệu lực %1$s</string>
     <string name="pair_requesting">Đang xin mã ghép từ máy chủ…</string>
     <string name="pair_waiting">Đang chờ quản trị viên xác nhận trên web…</string>
     <string name="pair_expired">Mã đã hết hạn, đang lấy mã mới…</string>
-    <string name="pair_steps_title">Cách ghép Box</string>
-    <string name="pair_steps">1. Mở trang quản trị → Thiết bị → Ghép thiết bị\n2. Nhập mã 6 số đang hiện trên màn hình\n3. Đối chiếu tên, IP, SDK bên dưới rồi xác nhận</string>
-    <string name="pair_check_title">Thông tin để đối chiếu</string>
-    <string name="pair_tools_hint">Nhấn giữ màn hình hoặc OK/Menu trên remote để đổi máy chủ</string>
+    <string name="pair_steps_title">Ghép thiết bị</string>
+    <string name="pair_steps">1. Mở Ghép thiết bị trên Web.\n2. Nhập mã và chọn Đối chiếu mã.\n3. Kiểm tra thông số, chọn đơn vị và xác nhận.</string>
+    <string name="pair_check_title">Đối chiếu thông số</string>
+    <string name="pair_tools_hint">OK / Menu · Công cụ và đổi máy chủ      INFO · Thông tin thiết bị</string>
 
     <!-- Nhãn dùng chung cho màn ghép và bảng thông tin -->
     <string name="label_device">Tên thiết bị</string>
-    <string name="label_ip">Địa chỉ IP</string>
+    <string name="label_ip">IP nội bộ</string>
     <string name="label_sdk">Android SDK</string>
-    <string name="label_screen">Màn hình</string>
+    <string name="label_screen">Độ phân giải</string>
     <string name="label_server">Máy chủ</string>
     <string name="label_box_id">Mã Box</string>
     <string name="label_connection">Kết nối</string>
@@ -64,7 +64,7 @@
     <string name="idle_unplayable_detail">%1$s. Box sẽ tự thử lại.</string>
     <string name="idle_nothing_now_title">Không có nội dung vào lúc này</string>
     <string name="idle_nothing_now_detail">Giờ này không có khung giờ nào và chưa chọn nội dung mặc định để lấp giờ trống.</string>
-    <string name="idle_hint">Chạm màn hình để xem thông tin · nhấn giữ để mở công cụ</string>
+    <string name="idle_hint">INFO · Thông tin thiết bị      OK / Menu · Công cụ</string>
 
     <!-- Trạng thái kết nối -->
     <string name="status_online">Đã kết nối máy chủ · báo về %1$s</string>
@@ -86,12 +86,12 @@
     </plurals>
 
     <!-- Bảng thông tin (chạm màn hình để hiện) -->
-    <string name="info_title">THÔNG TIN THIẾT BỊ</string>
-    <string name="info_hint">Chạm để ẩn · tự ẩn sau 15 giây · nhấn giữ để mở công cụ</string>
+    <string name="info_title">Thông tin thiết bị</string>
+    <string name="info_hint">INFO / Back · Đóng      Tự ẩn sau 15 giây</string>
     <string name="info_device">%1$s · SDK %2$s · IP %3$s · %4$s</string>
     <string name="info_not_paired">Chưa ghép</string>
-    <string name="info_online">Online · báo về %1$s</string>
-    <string name="info_offline">Offline · lần cuối %1$s</string>
+    <string name="info_online">Trực tuyến · báo về %1$s</string>
+    <string name="info_offline">Mất kết nối · lần cuối %1$s</string>
     <string name="info_never">Chưa liên lạc được</string>
     <string name="sync_waiting">Đang chờ đồng bộ</string>
     <string name="sync_downloading">Đang tải nội dung</string>
@@ -124,4 +124,8 @@
     <string name="tool_home">Đặt làm màn hình chính (tự bật khi có điện)</string>
     <string name="tool_resume">Tiếp tục phát</string>
     <string name="home_unavailable">Box này không có mục chọn màn hình chính. Hãy đặt trong Cài đặt của Box.</string>
+
+    <string name="status_with_version">%1$s · %2$s</string>
+    <string name="row_space">"  "</string>
+    <string name="row_empty">—</string>
 </resources>

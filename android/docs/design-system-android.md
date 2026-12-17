@@ -1,6 +1,6 @@
 # Android Player · Thiết kế cho Box và màn LED
 
-**Bản đề xuất chờ duyệt • 17/12/2026 • Bước 1–4**
+**Đã duyệt và triển khai • 17/12/2026 • Android Player**
 
 Người lắp đặt cần đọc được mã ghép ngay khi nhìn lên tấm LED. Khi màn hình trống, họ cần biết vì sao và Box sẽ làm gì tiếp theo. Khi phát, toàn bộ diện tích dành cho nội dung. Đây là thứ tự ưu tiên khi thiếu chỗ.
 
@@ -73,7 +73,7 @@ Tên Web là **LED Center**, dấu hiệu ở đăng nhập và thanh bên là m
 
 Số liệu tĩnh lấy bằng rg -o với mẫu [0-9]+(dp|sp) và #[A-F0-9]{6,8} trên hai thư mục tương ứng. Tỷ lệ tính từ màu sRGB danh định, chưa đo phần cứng.
 
-## 4. Hệ thiết kế đề xuất
+## 4. Hệ thiết kế
 
 ### Màu tối cố định
 
@@ -155,7 +155,7 @@ Be Vietnam Pro dùng bốn trọng lượng 400/500/600/700. Ưu tiên 500 trở
 - **Dialog** dùng AlertDialog hệ thống và LedDialog. Lên/xuống qua từng thao tác, OK chọn, Back đóng, tiêu đề nhóm không nhận focus. Giữ mục đang chọn hiển thị trong danh sách gốc khi chiều cao hạn chế.
 - **Chuyển động** dur-1 → motion_fast 120ms, dur-2 → motion_enter 180ms, ease → (0,2 / 0 / 0 / 1). Focus tức thời. Chỉ chuyển nhẹ nội dung khi đổi trạng thái, không lặp ở mỗi lần render hoặc mỗi giây. Tắt hoàn toàn khi ValueAnimator.areAnimatorsEnabled() trả false. Nền luôn đặc, vào PLAYING ẩn ngay, không chuyển động trên video hoặc mẫu.
 
-### Bố cục để duyệt
+### Bố cục đã duyệt
 
 **Setup** đặt biểu mẫu giữa vùng an toàn, căn trái nhãn, URL, lỗi và ví dụ. Thương hiệu nhỏ phía trên. Hàng hành động cuối có Hủy khi đổi máy chủ và Kết nối bên phải. Màn thấp đặt hướng dẫn bên trái, trường và thao tác bên phải. Giữ adjustPan, kiểm tra khi bàn phím mở.
 
@@ -181,7 +181,7 @@ Khi xin mã dùng đồng hồ cát và placeholder. Chờ duyệt dùng đồng
 
 **Info** bảng đặc ở góc trên phía đầu dòng trong vùng an toàn, vừa nội dung. Nhóm 1 gồm kết nối, đồng bộ, lịch, đang phát. Nhóm 2 gồm thiết bị, máy chủ, mã Box và giờ máy chủ. Nhóm 3 gồm dung lượng, tự bật và phiên bản app. Giữ một info_text có thể dùng Layout của TextView để vẽ các dải dòng liên tiếp thành nhiều cột khi thấp, đo theo nội dung và ngắt tại ranh giới hàng. Không tạo bản sao hay rút ngắn dữ liệu kiểm thử. Tự ẩn 15 giây. Chỉ idle_content và pairing_content về alpha 0,3 trong lúc mở, root giữ 1. Video không đổi.
 
-**Công cụ** một danh sách, không thêm cấp. Đề xuất thứ tự Thông tin thiết bị → Tiếp tục phát → Mẫu đỏ → Mẫu lục → Mẫu lam → Lưới, vòng tròn và bốn góc → Đặt làm màn hình chính → Địa chỉ máy chủ. Focus đầu ở Thông tin thiết bị để OK hai lần xem được Info, tránh vô tình bật mẫu đỏ. Giữ đúng callback từng mục.
+**Công cụ** một danh sách, không thêm cấp. Thứ tự Thông tin thiết bị → Tiếp tục phát → Mẫu đỏ → Mẫu lục → Mẫu lam → Lưới, vòng tròn và bốn góc → Đặt làm màn hình chính → Địa chỉ máy chủ. Focus đầu ở Thông tin thiết bị để OK hai lần xem được Info, tránh vô tình bật mẫu đỏ. Giữ đúng callback từng mục.
 
 **Hiệu chuẩn và phát** giữ nguyên TestPattern, RGB thuần, lưới, vòng tròn, số 1–4, vùng cắt X/Y/W/H theo Config và hẹn giờ. Không áp padding hay màu giao diện lên canvas này hoặc PlayerView. Không thêm giao diện vào luồng phát.
 
@@ -204,6 +204,119 @@ Giữ ScreenRules.sideBySide và compact (chiều cao dưới 520dp) làm tín h
 
 - Gradle 8.9 trên Windows, chạy `gradlew.bat :app:testDebugUnitTest`. Lần đầu bị chặn mạng. Khi dùng JBR 25 của Android Studio có 95 ca lỗi, nhiều lỗi ClassReader. Chuyển JAVA_HOME riêng cho tiến trình sang JBR 21.0.13.1 có sẵn, **BUILD SUCCESSFUL** trong 1 phút 15 giây. Không đổi Gradle hay JDK toàn máy.
 - Mã nguồn có 175 khai báo @Test, trong đó 29 thuộc ui. Đây là số khai báo, chưa đối chiếu số thực thi từ báo cáo trong app/build theo giới hạn phạm vi.
-- Sau duyệt cần kiểm tra tất cả trạng thái ghép và chín lý do chờ, Info trên cả ba nền, Back và phím nhả sau Enter, bàn phím, focus dialog, giảm chuyển động, font tiếng Việt, offline, thu hồi, Home và hiệu chuẩn. Chưa kiểm bằng mắt trên AVD, Box, LED, remote hoặc thiết bị yếu. Build APK, lint, release và rà soát hard-code sau triển khai thuộc mốc tiếp theo.
+- Danh sách kiểm tra sau duyệt gồm tất cả trạng thái ghép và chín lý do chờ, Info trên cả ba nền, Back và phím nhả sau Enter, bàn phím, focus dialog, giảm chuyển động, font tiếng Việt, offline, thu hồi, Home và hiệu chuẩn. Xem kết quả bên dưới.
 
-**Điểm dừng** cần duyệt hướng nhận diện, bố cục và focus trước khi sửa mã. Tài liệu này không thay đổi hành vi ứng dụng.
+## 5. Đối chiếu sau triển khai
+
+Các giá trị trong bảng màu là chuẩn tra cứu. Trong colors.xml, các tên gốc canvas, surface, surface_two, surface_three, inset, line, strong, ink, muted, outline tương ứng lần lượt với bg, surface, surface-2, surface-3, surface-inset, border, border-strong, text, text-2, text-3. Họ amber dùng các giá trị accent. Tên trên bảng chỉ vai trò, một số giá trị dùng trực tiếp màu gốc. Nền badge dùng tint và chữ kèm hình. Các biến viền và hover chưa dùng trên remote.
+
+| Kích thước bổ sung trong dimens.xml | Mục đích |
+|---|---|
+| code_height 152dp, code_short 100dp | Chừa chiều cao cho dấu và số tự co trong vùng mã |
+| column_min 320dp, form_column 360dp | Ngưỡng chia cột thông số và biểu mẫu có hai nút |
+| info_max 840dp, read_max 960dp | Giới hạn chiều dài dòng trên TV rộng |
+| zero 0dp | Giao phần chiều rộng còn lại cho trọng số của LinearLayout |
+
+PlayerScreens tính lề theo kích thước root, dùng 56% cho cột mã ở màn ngang thông thường. Khi chiều rộng ít nhất gấp ba chiều cao và đủ chỗ, mã, thông số và hướng dẫn chia 40/30/30. InfoRows đo từng nhóm bằng StaticLayout và thử một đến ba cột trước khi giảm cỡ chữ. Khi nội dung dài hơn mọi phương án ở cỡ tối thiểu, vẫn có nguy cơ thiếu chỗ. Cần kiểm trên Box với tên tệp, URL và lỗi thực tế.
+
+Font tĩnh 400/500/600/700 lấy riêng từ [Google Fonts](https://github.com/google/fonts/tree/main/ofl/bevietnampro), giấy phép trong app/src/main/assets/BeVietnamPro-OFL.txt. Logo được dựng lại độc lập. Không có công đoạn build đọc frontend.
+
+Với cạnh ngắn từ 1800dp, values-sw1800dp nhân đôi cỡ chữ và kích thước giao diện để giữ tỷ lệ tương đương 1080p trên Box xuất 4K ở mật độ thấp. Ngưỡng tính bằng dp nên máy đã tự tăng mật độ hiển thị vẫn dùng bộ cơ sở. Đơn vị viewport của vector giữ nguyên.
+
+## 6. Rà soát giao diện
+
+Lần chạy cuối với JBR 21 thành công trong 1 phút 31 giây. Gradle đã thực hiện :app:assembleDebug, :app:testDebugUnitTest và :app:lintDebug. Lượt kiểm tra toàn bộ trước khi sửa focus ghi nhận 181 ca, gồm 2 ca mới và 1 lỗi focus. Sau khi sửa, bộ kiểm thử toàn phần chạy thành công. Không sửa hay bỏ qua test cũ.
+
+- Màn xem thử và dữ liệu mẫu chỉ thuộc src/debug. Xem [hướng dẫn chạy](../README.md#xem-thử-trên-máy-ảo). Manifest chính, tệp Gradle và cấu hình R8 giữ nguyên.
+- Robolectric API 28 kiểm tra lề, focus, mã, kích thước bảng trên sáu khung hình, và thời gian tự ẩn 15 giây. Lần đầu phát hiện ScrollView tự nhận focus. Đặt lại sau khi inflate, chuyển phím lên/xuống từ Activity khi nội dung cần cuộn.
+- AVD API 37 đã xem bốn trạng thái ghép, chín lý do chờ, thiết lập, Info, menu và lưới hiệu chuẩn. Sáu kích thước được lấy mẫu theo màn, chưa thử mọi tổ hợp. Không suy ra độ sáng, độ nét LED hay độ trễ remote thật từ ảnh giả lập.
+- Chưa xác nhận ký release do không có biến LED_*. Chưa xác nhận khởi động sau mất điện, Home, thu hồi, phát ngoại tuyến trên Box thật hoặc hiệu năng thiết bị yếu.
+
+### Kiểm tra trên AVD
+
+| Cửa sổ | Đã quan sát |
+|---|---|
+| 1280×720 | Mã và ba trạng thái không có mã, chín lý do chờ, Info, Setup, thao tác Menu, OK, D-pad và Back |
+| 1920×1080 | Chờ ngoài giờ, trạng thái mất kết nối và phiên bản |
+| 3840×2160 | Mã ghép, thông tin và gợi ý sau khi áp dụng bộ kích thước cho màn lớn |
+| 1080×1920 | Ghép xếp dọc, mã trước thông số |
+| 1920×360 | Ghép ba cột, chờ lịch trống, Info nhiều cột và Setup chia đôi |
+| 360×640 | Info hiển thị đủ 11 trường với dữ liệu mẫu |
+
+Trong lần thử Menu đầu tiên, danh sách hệ thống ẩn lựa chọn khi vừa chuyển từ cảm ứng. Dùng các nút trong AlertDialog và yêu cầu focus trên nút Thông tin thiết bị. Đã thấy viền ngay khi mở và bấm OK để xem Info.
+
+Khi chọn mẫu bằng remote, View vẽ màu có thể nhận highlight mặc định. PlayerActivity tắt highlight và focus trên lớp này, vẫn nhận chạm để thoát. Mã vẽ trong TestPattern không thay đổi. AVD 1280×720 cho 49/49 điểm đúng trên từng ảnh PNG gốc với ARGB FFFF0000, FF00FF00, FF0000FF. Lưới có vòng tròn và đủ bốn số. Sau hơn 60 giây không thao tác, mẫu lam tự thoát và màn ghép trở lại. Cần đối chiếu thêm vùng cắt thực tế đã cấu hình ở điểm lắp.
+
+### Rà soát giá trị ghi trực tiếp
+
+Chạy trong android bằng PowerShell. Cả hai truy vấn cho 0 dòng khớp. Phạm vi gồm layout, drawable và Kotlin hiển thị đã sửa. TestPattern và tệp nghiệp vụ nằm ngoài phạm vi. Kiểm tra mẫu văn bản không thay thế chạy lint và xem trực quan.
+
+```powershell
+$p='app/src/main'
+$ui="$p/java/vn/toantrung/led"
+rg -n '#[A-Fa-f0-9]{6,8}|[0-9]+(dp|sp)|android:(text|hint|contentDescription)=\x22[^@?]' "$p/res/layout" "$p/res/drawable"
+rg -n 'Color\.|[0-9]+(dp|sp)|dp\([0-9]|COMPLEX_UNIT_SP|\.text\s*=\s*\x22[^\x22]+\x22|setText\(\x22[^\x22]+\x22' "$ui/PlayerActivity.kt" "$ui/ui/PlayerScreens.kt" "$ui/ui/InfoRows.kt"
+```
+
+### Danh sách tệp
+
+So với 7194995, bao gồm phần tài liệu và font trong ab37d0f. A là thêm, M là sửa. Tổng cộng 36 tệp thêm, 20 tệp sửa, 0 tệp xóa.
+
+```text
+A	android/app/src/debug/java/vn/toantrung/led/ui/GalleryActivity.kt
+A	android/app/src/debug/res/values/strings.xml
+A	android/app/src/main/assets/BeVietnamPro-OFL.txt
+A	android/app/src/main/java/vn/toantrung/led/ui/InfoRows.kt
+A	android/app/src/main/res/color/action_text.xml
+A	android/app/src/main/res/drawable/bg_input.xml
+A	android/app/src/main/res/drawable/bg_pressed.xml
+A	android/app/src/main/res/drawable/bg_primary.xml
+A	android/app/src/main/res/drawable/bg_row.xml
+A	android/app/src/main/res/drawable/bg_secondary.xml
+A	android/app/src/main/res/drawable/bg_status.xml
+A	android/app/src/main/res/drawable/control_menu.xml
+A	android/app/src/main/res/drawable/control_primary.xml
+A	android/app/src/main/res/drawable/control_secondary.xml
+A	android/app/src/main/res/drawable/focus_ring.xml
+A	android/app/src/main/res/drawable/focus_selector.xml
+A	android/app/src/main/res/drawable/ic_calendar.xml
+A	android/app/src/main/res/drawable/ic_clock.xml
+A	android/app/src/main/res/drawable/ic_download.xml
+A	android/app/src/main/res/drawable/ic_error.xml
+A	android/app/src/main/res/drawable/ic_hourglass.xml
+A	android/app/src/main/res/drawable/ic_offline.xml
+A	android/app/src/main/res/drawable/ic_wifi.xml
+A	android/app/src/main/res/font/be_bold.ttf
+A	android/app/src/main/res/font/be_medium.ttf
+A	android/app/src/main/res/font/be_regular.ttf
+A	android/app/src/main/res/font/be_semibold.ttf
+A	android/app/src/main/res/font/be_vietnam.xml
+A	android/app/src/main/res/layout/ui_tool_row.xml
+A	android/app/src/main/res/values-sw1800dp/dimens.xml
+A	android/app/src/main/res/values/dimens.xml
+A	android/app/src/main/res/values/motion.xml
+A	android/app/src/main/res/values/styles.xml
+A	android/app/src/main/res/values/type.xml
+A	android/app/src/test/java/vn/toantrung/led/ui/PlayerLayoutTest.kt
+A	android/docs/design-system-android.md
+M	android/README.md
+M	android/app/src/debug/AndroidManifest.xml
+M	android/app/src/main/java/vn/toantrung/led/PlayerActivity.kt
+M	android/app/src/main/java/vn/toantrung/led/ui/PlayerScreens.kt
+M	android/app/src/main/res/drawable/bg_card.xml
+M	android/app/src/main/res/drawable/bg_code.xml
+M	android/app/src/main/res/drawable/bg_info_panel.xml
+M	android/app/src/main/res/drawable/ic_launcher_background.xml
+M	android/app/src/main/res/drawable/ic_launcher_foreground.xml
+M	android/app/src/main/res/drawable/ic_logo.xml
+M	android/app/src/main/res/drawable/status_dot.xml
+M	android/app/src/main/res/drawable/tv_banner.xml
+M	android/app/src/main/res/layout/ui_brand.xml
+M	android/app/src/main/res/layout/ui_idle.xml
+M	android/app/src/main/res/layout/ui_info.xml
+M	android/app/src/main/res/layout/ui_pairing.xml
+M	android/app/src/main/res/layout/ui_setup.xml
+M	android/app/src/main/res/values/colors.xml
+M	android/app/src/main/res/values/strings.xml
+M	android/app/src/main/res/values/themes.xml
+```

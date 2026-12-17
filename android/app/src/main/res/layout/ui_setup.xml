@@ -1,96 +1,106 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Màn nhập địa chỉ máy chủ: hiện ở lần chạy đầu, hoặc khi chọn "Địa chỉ máy chủ" trong menu công cụ -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/setup_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_background"
-    android:defaultFocusHighlightEnabled="false"
-    android:fillViewport="true">
-
+    android:id="@+id/setup_root"
+    style="@style/LedScreen">
     <LinearLayout
-        android:id="@+id/setup_form"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
+        android:id="@+id/setup_form"
         android:orientation="vertical"
-        android:paddingHorizontal="32dp"
-        android:paddingVertical="32dp">
-
-        <include layout="@layout/ui_brand" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/setup_title"
-            android:textColor="@color/text_primary"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center"
-            android:text="@string/setup_description"
-            android:textColor="@color/text_secondary"
-            android:textSize="15sp" />
-
-        <EditText
-            android:id="@+id/setup_url"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:hint="@string/setup_hint"
-            android:imeOptions="actionGo|flagNoExtractUi"
-            android:importantForAutofill="no"
-            android:inputType="textUri"
-            android:singleLine="true"
-            android:textColor="@color/text_primary"
-            android:textColorHint="#80B0BEC5"
-            android:textSize="20sp" />
-
-        <TextView
-            android:id="@+id/setup_error"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/status_error"
-            android:textSize="14sp"
-            android:visibility="gone" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:lineSpacingExtra="4dp"
-            android:text="@string/setup_examples"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
-
+        android:gravity="center">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:gravity="end"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/setup_cancel"
-                style="@style/LedButton.Secondary"
-                android:layout_width="wrap_content"
+            android:id="@+id/setup_intro"
+            android:orientation="vertical">
+            <include layout="@layout/ui_brand" android:id="@+id/setup_brand" />
+            <TextView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/setup_cancel"
+                android:id="@+id/setup_heading"
+                style="@style/LedTitle"
+                android:layout_marginTop="@dimen/space_4"
+                android:text="@string/setup_title" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/setup_explanation"
+                style="@style/LedBody"
+                android:textColor="@color/text_secondary"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/setup_description" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/setup_examples"
+                style="@style/LedHint"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/setup_examples" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/setup_fields"
+            android:orientation="vertical"
+            android:layout_marginTop="@dimen/space_4">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/LedLabel"
+                android:labelFor="@+id/setup_url"
+                android:text="@string/label_server" />
+            <EditText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@id/setup_url"
+                style="@style/LedBody"
+                android:layout_marginTop="@dimen/space_2"
+                android:hint="@string/setup_hint"
+                android:textColorHint="@color/text_secondary"
+                android:imeOptions="actionGo|flagNoExtractUi"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
+                android:singleLine="true"
+                android:background="@drawable/bg_input"
+                android:foreground="@drawable/focus_selector"
+                android:defaultFocusHighlightEnabled="false"
+                android:padding="@dimen/space_4"
+                android:nextFocusDown="@+id/setup_connect" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/setup_error"
+                style="@style/LedBadge"
+                android:layout_marginTop="@dimen/space_2"
+                android:drawableStart="@drawable/ic_error"
+                android:drawableTint="@color/status_error"
+                android:textColor="@color/status_error"
                 android:visibility="gone" />
-
-            <Button
-                android:id="@+id/setup_connect"
-                style="@style/LedButton"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="@string/setup_connect" />
+                android:layout_marginTop="@dimen/space_4"
+                android:gravity="end"
+                android:orientation="horizontal">
+                <Button
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/setup_cancel"
+                    style="@style/LedButton.Secondary"
+                    android:nextFocusUp="@id/setup_url"
+                    android:nextFocusRight="@id/setup_connect"
+                    android:text="@string/setup_cancel"
+                    android:visibility="gone" />
+                <Button
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@id/setup_connect"
+                    style="@style/LedButton"
+                    android:layout_marginStart="@dimen/space_2"
+                    android:nextFocusUp="@id/setup_url"
+                    android:text="@string/setup_connect" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

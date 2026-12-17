@@ -69,6 +69,29 @@ Các thông số này khớp với README tổng thể. Muốn đổi thì phả
 9. **Thu hồi (NT-04):** khi API `/api/box/*` trả 401, Box xóa token và dữ liệu, rồi quay về màn ghép. Dữ liệu cũ luôn được xóa trước khi ghép lại, kể cả khi mất điện giữa lúc thu hồi hoặc đổi máy chủ.
 10. **Tự chạy:** app tự mở khi Box khởi động xong, kể cả khi mất mạng. Từ Android 10, điều này chỉ bảo đảm khi app là **màn hình chính (Home)** của Box, vì Android chặn app tự mở từ nền. Đặt bằng menu kỹ thuật → **Đặt làm màn hình chính**. Dòng **Tự bật** trong bảng thông tin cho biết đã đặt hay chưa.
 
+## Giao diện TV và LED
+
+[Hệ thiết kế Android](docs/design-system-android.md) mô tả bảng màu tối, cỡ chữ, hành vi remote và vùng an toàn 5%. Tài nguyên nằm trong `app/src/main/res`. Font Be Vietnam Pro được đóng gói độc lập theo [giấy phép OFL](app/src/main/assets/BeVietnamPro-OFL.txt). Không cần Web Admin để build Player.
+
+| Phím | Thao tác |
+|---|---|
+| OK, Enter, Menu | Mở công cụ khi ở màn chờ, ghép hoặc đang phát. OK lần nữa để xem thông tin |
+| INFO | Bật hoặc ẩn bảng thông tin. Bảng tự đóng sau 15 giây |
+| Back | Đóng lớp đang mở, thoát mẫu hoặc mở công cụ khi không có lớp phủ. Lần đầu phải nhập máy chủ |
+| D-pad | Di chuyển trong biểu mẫu và danh sách. Dùng OK để chọn. Khi đổi máy chủ, mặc định chọn Giữ lại |
+
+Chạm để xem thông tin và nhấn giữ để mở công cụ. Khi phát bình thường, không hiển thị cảnh báo mạng trên nội dung.
+
+### Xem thử trên máy ảo
+
+Sau khi cài APK debug, có thể mở màn dữ liệu giả ngoại tuyến bằng lệnh sau.
+
+```powershell
+adb shell am start -f 0x18000000 -n vn.toantrung.led.pilot/vn.toantrung.led.ui.GalleryActivity --ei page 0
+```
+
+Lệnh mở một tác vụ riêng trên máy thử. Dùng trái/phải để chuyển trạng thái và OK để bật/tắt Info. Trang 0–3 là các trạng thái ghép, 4–12 là chín lý do chờ, 13 là Info và 14 là biểu mẫu đổi máy chủ. Biểu mẫu giả luôn báo lỗi khi gửi. Để thử menu thật, Home và mẫu hiệu chuẩn, mở Player từ launcher. Gallery chỉ nằm trong `src/debug`.
+
 ## Giao kèo với máy chủ
 
 Lấy theo `server/devices.go`, `server/ops.go`, `server/plans.go` và `server/media.go` trên `main`.

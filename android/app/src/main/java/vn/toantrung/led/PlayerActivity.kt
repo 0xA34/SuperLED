@@ -2,7 +2,6 @@ package vn.toantrung.led
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -10,7 +9,10 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
@@ -63,7 +65,7 @@ class PlayerActivity : Activity(), PlayerScreens.Actions {
         super.onCreate(state)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         runtime = BoxRuntime.get(this)
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        val root = FrameLayout(this).apply { setBackgroundResource(R.color.led_black) }
         val video =
             PlayerView(this).apply {
                 useController = false
@@ -78,6 +80,9 @@ class PlayerActivity : Activity(), PlayerScreens.Actions {
             TestPattern(this).apply {
                 visibility = View.GONE
                 setOnClickListener { stopTest() }
+                // D-pad focus must never add a translucent highlight to the calibration colors.
+                defaultFocusHighlightEnabled = false
+                isFocusable = false
             }
         root.addView(pattern)
         setContentView(root)
@@ -212,19 +217,38 @@ class PlayerActivity : Activity(), PlayerScreens.Actions {
     override fun openTools() {
         val tools =
             listOf<Pair<Int, () -> Unit>>(
+                R.string.tool_info to screens::showInfo,
+                R.string.tool_resume to {},
                 R.string.tool_red to { startTest(TestPattern.Kind.RED) },
                 R.string.tool_green to { startTest(TestPattern.Kind.GREEN) },
                 R.string.tool_blue to { startTest(TestPattern.Kind.BLUE) },
                 R.string.tool_grid to { startTest(TestPattern.Kind.GRID) },
-                R.string.tool_info to screens::showInfo,
-                R.string.tool_server to { screens.showSetup(runtime.server, runtime.server.isNotEmpty()) },
                 R.string.tool_home to ::chooseHome,
-                R.string.tool_resume to {},
+                R.string.tool_server to { screens.showSetup(runtime.server, runtime.server.isNotEmpty()) },
             )
-        AlertDialog.Builder(this)
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply {
+            isFocusable = false
+            addView(rows)
+        }
+        val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.tools_title)
-            .setItems(tools.map { getString(it.first) }.toTypedArray()) { _, i -> tools[i].second() }
-            .show()
+            .setView(scroll)
+            .create()
+        for ((label, action) in tools) {
+            val button = layoutInflater.inflate(R.layout.ui_tool_row, rows, false) as Button
+            button.setText(label)
+            button.setOnClickListener {
+                dialog.dismiss()
+                action()
+            }
+            rows.addView(button)
+        }
+        dialog.show()
+        rows.getChildAt(0).apply {
+            isFocusableInTouchMode = true
+            requestFocus()
+        }
     }
 
     private fun chooseHome() {
@@ -260,11 +284,21 @@ class PlayerActivity : Activity(), PlayerScreens.Actions {
             return
         }
         if (runtime.server.isEmpty() || runtime.server == clean) return connect(clean)
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setMessage(R.string.setup_change_warning)
             .setNegativeButton(R.string.setup_keep, null)
             .setPositiveButton(R.string.setup_change) { _, _ -> connect(clean) }
             .show()
+        val keep = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+        for (button in listOf(keep, dialog.getButton(AlertDialog.BUTTON_POSITIVE))) {
+            button.setTextAppearance(R.style.LedAction)
+            button.isAllCaps = false
+            button.setBackgroundResource(R.drawable.control_menu)
+            button.foreground = getDrawable(R.drawable.focus_selector)
+            button.minimumHeight = resources.getDimensionPixelSize(R.dimen.button_height)
+        }
+        keep.isFocusableInTouchMode = true
+        keep.requestFocus()
     }
 
     private fun connect(url: String) {
@@ -275,6 +309,9 @@ class PlayerActivity : Activity(), PlayerScreens.Actions {
     // Remote control
 
     override fun onKeyDown(code: Int, event: KeyEvent): Boolean {
+        if (testUntil == 0L && (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) &&
+            screens.scroll(event)
+        ) return true
         // Remember keys pressed outside the server screen, so the Enter that submits the address
         // does not open the tools when it is released.
         if (!screens.isSetupVisible) pressedKey = code
