@@ -140,12 +140,14 @@ class PlayerScreens(
     }
 
     private fun show(screen: View?) {
+        val changed = screen != null && screen.visibility != View.VISIBLE
         if (screen != null && screen.visibility != View.VISIBLE && !isInfoVisible && !isSetupVisible) {
             enter(if (screen === pairing) pairing.findViewById(R.id.pairing_columns) else idle.findViewById(R.id.idle_title),
                 R.integer.motion_enter)
         }
         pairing.visibility = if (screen === pairing) View.VISIBLE else View.GONE
         idle.visibility = if (screen === idle) View.VISIBLE else View.GONE
+        if (changed) fitScreens()
     }
 
     // Pairing
@@ -194,6 +196,16 @@ class PlayerScreens(
     private fun View.sizeText(id: Int, size: Int) =
         findViewById<TextView>(id).setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size).toFloat())
 
+    private fun fitBrand(header: View, compact: Boolean) {
+        header.visibility = View.VISIBLE
+        header.findViewById<View>(R.id.brand_logo).apply {
+            layoutParams = layoutParams.apply {
+                width = px(if (compact) R.dimen.brand_compact else R.dimen.brand_size)
+                height = width
+            }
+        }
+    }
+
     private fun fitScreens() {
         if (root.width == 0 || root.height == 0) return
         val x = safe(root.width)
@@ -202,7 +214,8 @@ class PlayerScreens(
         val width = root.width - x * 2
         val height = root.height - y * 2
         val short = ScreenRules.compact(root.height / activity.resources.displayMetrics.density)
-        val wide = ScreenRules.sideBySide(width, height) && width >= px(R.dimen.column_min) * 2
+        val wide = ScreenRules.sideBySide(width, height) &&
+            width >= px(if (short) R.dimen.pair_column_compact else R.dimen.column_min) * 2
         val banner = wide && width >= height * 3
         val small = short || width < px(R.dimen.form_max)
         val gap = px(if (small) R.dimen.space_2 else R.dimen.space_4)
@@ -238,15 +251,21 @@ class PlayerScreens(
                 gravity = Gravity.CENTER_VERTICAL
             }
         }
-        pairing.findViewById<View>(R.id.pair_brand).visibility = if (short) View.GONE else View.VISIBLE
+        fitBrand(pairing.findViewById(R.id.pair_brand), small)
         val code = pairing.findViewById<TextView>(R.id.pairing_code)
         code.layoutParams = code.layoutParams.apply { this.height = px(if (small) R.dimen.code_short else R.dimen.code_height) }
         pairing.sizeText(R.id.pairing_details, if (small) R.dimen.type_small else R.dimen.type_data)
         pairing.sizeText(R.id.pairing_status, if (small) R.dimen.type_hint else R.dimen.type_body)
         pairing.sizeText(R.id.pair_steps_text, if (small) R.dimen.type_small else R.dimen.type_hint)
         summary.setPadding(gap, gap, gap, gap)
-        idle.findViewById<View>(R.id.idle_logo).visibility = if (small) View.GONE else View.VISIBLE
-        idle.findViewById<View>(R.id.idle_brand).visibility = if (small) View.GONE else View.VISIBLE
+        idle.findViewById<View>(R.id.idle_logo).apply {
+            visibility = View.VISIBLE
+            layoutParams = layoutParams.apply {
+                this.width = px(if (small) R.dimen.brand_compact else R.dimen.brand_size)
+                this.height = this.width
+            }
+        }
+        idle.findViewById<View>(R.id.idle_brand).visibility = View.VISIBLE
         idle.findViewById<LinearLayout>(R.id.idle_time).orientation =
             if (short && wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         idle.sizeText(R.id.idle_title, if (small) R.dimen.type_compact_title else R.dimen.type_reason)
@@ -484,7 +503,7 @@ class PlayerScreens(
                 }
             }
         }
-        v.findViewById<View>(R.id.setup_brand).visibility = if (compact) View.GONE else View.VISIBLE
+        fitBrand(v.findViewById(R.id.setup_brand), small)
         v.sizeText(R.id.setup_heading, if (small) R.dimen.type_section else R.dimen.type_title)
         v.sizeText(R.id.setup_explanation, if (small) R.dimen.type_hint else R.dimen.type_body)
         v.sizeText(R.id.setup_examples, if (small) R.dimen.type_small else R.dimen.type_hint)

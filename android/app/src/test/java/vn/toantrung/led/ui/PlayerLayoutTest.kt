@@ -73,6 +73,37 @@ class PlayerLayoutTest {
     }
 
     @Test
+    fun rotatingToLandscapeRetainsBrandingAndPairingDetails() {
+        val sample = BoxStatus().apply {
+            pairingCode = "012345"
+            deviceName = "Box hội trường"
+            server = "https://led.example.org"
+        }
+        for ((w, h) in listOf(360 to 640, 640 to 360, 1920 to 360, 360 to 640)) {
+            screens.render(sample)
+            measure(w, h)
+            assertTrue(root.findViewById<View>(R.id.pair_brand).isShown)
+            if (w > h) {
+                assertEquals(android.widget.LinearLayout.HORIZONTAL,
+                    root.findViewById<android.widget.LinearLayout>(R.id.pairing_columns).orientation)
+            }
+            assertTrue(root.findViewById<View>(R.id.pairing_details).isShown)
+            assertEquals("012 345", root.findViewById<TextView>(R.id.pairing_code).text.toString())
+            sample.paired = true
+            screens.render(sample)
+            measure(w, h)
+            assertTrue(root.findViewById<View>(R.id.idle_logo).isShown)
+            assertTrue(root.findViewById<View>(R.id.idle_brand).isShown)
+            screens.showSetup("", true)
+            measure(w, h)
+            assertTrue(root.findViewById<View>(R.id.setup_brand).isShown)
+            assertTrue(root.findViewById<View>(R.id.setup_connect).isShown)
+            screens.hideSetup()
+            sample.paired = false
+        }
+    }
+
+    @Test
     fun autoHideRestoresPairingWithoutExposingVideo() {
         screens.render(BoxStatus())
         screens.showInfo()
