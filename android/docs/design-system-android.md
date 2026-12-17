@@ -58,7 +58,7 @@ ScreenRulesTest (16 ca) kiểm tra quyết định, thời hạn, kết nối v�
 
 **Độc lập hoàn toàn.** Android tự khai báo giá trị trong res, tự vẽ vector và tự soạn chuỗi tiếng Việt. Không chép tệp, trích đường SVG, chuyển đổi WOFF2 của Web, liên kết thư mục hay sinh tài nguyên từ frontend. Font lấy riêng từ bản phát hành gốc Be Vietnam Pro có giấy phép phân phối phù hợp, đóng gói TTF và giấy phép trong Android, kiểm tra đủ dấu trước khi dùng. Không tải lúc chạy. Khi tách kho, chỉ cần Android và công cụ build hiện có.
 
-Tên Web là **LED Center**, dấu hiệu ở đăng nhập và thanh bên là ma trận 3×3. Đề xuất vẽ lại bằng chín ô vuông bo nhẹ trên nền amber, giữ nhịp sáng theo đường chéo. Giữ tên TOÀN TRUNG và LED CONTROL PLAYER hiện có trên Box, không đổi tên ứng dụng. Dùng “Ghép thiết bị”, “Mã ghép 6 số”, “Đối chiếu thông số”, “Lịch phát”, “Trực tuyến”, “Mất kết nối” đúng ngữ cảnh. “Chờ thiết bị xác nhận” là góc nhìn quản trị. Trên Box giữ “Đang chờ quản trị viên xác nhận trên web…”.
+Tên Web là **LED Center**. Theo yêu cầu cập nhật, Android dùng dấu hiệu màn hình viền sáng và chân đế, có tam giác phát màu cam lấy từ brand_primary. Giữ tên TOÀN TRUNG và LED CONTROL PLAYER hiện có trên Box. Dùng “Ghép thiết bị”, “Mã ghép 6 số”, “Đối chiếu thông số”, “Lịch phát”, “Trực tuyến”, “Mất kết nối” đúng ngữ cảnh. “Chờ thiết bị xác nhận” là góc nhìn quản trị. Trên Box giữ “Đang chờ quản trị viên xác nhận trên web…”.
 
 ## 3. Hạn chế hiện tại
 
@@ -142,11 +142,11 @@ Be Vietnam Pro dùng bốn trọng lượng 400/500/600/700. Ưu tiên 500 trở
 | shadow-sm/md/pop | elevation_flat 0dp | Phân lớp bằng nền đặc, viền và scrim. Không blur hoặc bóng động |
 | z-overlay/modal | Thứ tự View và cửa sổ dialog | Giữ trật tự PlayerActivity, không thêm lớp thường trực |
 | Riêng TV | control_min 56dp, compact_min 48dp, form_max 640dp | Vùng bấm, hàng menu và độ rộng đọc URL. Bỏ kích thước thanh điều hướng Web |
-| Icon Web 16px | icon_status 24dp, icon_action 32dp, brand_size 48dp, brand_compact 32dp | Vector tự vẽ trên viewport 24, nét 1,75, đầu và góc tròn. Ma trận logo dùng ô đặc |
+| Icon Web 16px | icon_status 24dp, icon_action 32dp, brand_size 64dp, brand_compact 32dp | Icon trạng thái tự vẽ trên viewport 24, nét 1,75, đầu và góc tròn. Logo màn hình có nút phát dùng hình học riêng. Cụm logo và tên công ty căn giữa |
 
 ### Thành phần và thao tác
 
-- **Header** dùng chung ui_brand cho Setup và Pairing, tái sử dụng style ở Idle để giữ ID. Launcher thường, tròn và đơn sắc dùng cùng ma trận, giữ khung adaptive 108dp và vùng giữa 66dp. Banner TV giữ 320×180dp, dấu hiệu giữa nền tối, bỏ dải đỏ.
+- **Header** dùng chung ui_brand cho Setup và Pairing, tái sử dụng style ở Idle để giữ ID. Launcher thường, tròn và đơn sắc dùng cùng hình màn hình có nút phát, giữ khung adaptive 108dp và vùng giữa 66dp. Banner TV giữ 320×180dp, dấu hiệu giữa nền tối.
 - **Nút** chính nền amber chữ tối, phụ nền surface-2 chữ sáng. Khi focus, hiện khe tối và vành đặc trong khoảng đệm dành sẵn. Hàng đang chọn đổi cả nền và viền. Nhấn dùng accent-press, nhả trả về focus. Không phóng to hoặc làm dịch nội dung.
 - **URL** nền inset, nhãn cố định, viền input_outline. Khi lỗi giữ vành focus và thêm biểu tượng lỗi cùng thông báo dưới ô. URL dài cuộn ngang theo con trỏ. Xuống từ URL tới Kết nối, trái tới Hủy nếu có, phải trở lại, lên về URL. Không giữ focus ở nút ẩn. Hộp xác nhận mặc định chọn Giữ lại.
 - **Mã ghép** giữ một TextView, số sáng trên nền tối, khoảng trắng giữa hai nhóm. Không chia thành sáu ô nhập. Hàng đếm ngược ngay dưới. Giữ không gian khi mã biến mất. Không xoay tiến trình liên tục khi chờ hay lỗi.
