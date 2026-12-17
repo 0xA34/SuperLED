@@ -1,0 +1,6 @@
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font android:font="@font/be_regular" android:fontWeight="400" android:fontStyle="normal" />
+    <font android:font="@font/be_medium" android:fontWeight="500" android:fontStyle="normal" />
+    <font android:font="@font/be_semibold" android:fontWeight="600" android:fontStyle="normal" />
+    <font android:font="@font/be_bold" android:fontWeight="700" android:fontStyle="normal" />
+</font-family>
