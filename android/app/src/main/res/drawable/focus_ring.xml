@@ -1,0 +1,18 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <stroke android:width="@dimen/focus_width" android:color="@color/brand_primary" />
+            <corners android:radius="@dimen/radius_control" />
+        </shape>
+    </item>
+    <item
+        android:left="@dimen/focus_width"
+        android:right="@dimen/focus_width"
+        android:top="@dimen/focus_width"
+        android:bottom="@dimen/focus_width">
+        <shape>
+            <stroke android:width="@dimen/focus_gap" android:color="@color/screen_background" />
+            <corners android:radius="@dimen/radius_badge" />
+        </shape>
+    </item>
+</layer-list>

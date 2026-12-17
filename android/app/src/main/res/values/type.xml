@@ -1,0 +1,47 @@
+<resources>
+    <style name="LedHint">
+        <item name="android:fontFamily">@font/be_regular</item>
+        <item name="android:textSize">@dimen/type_hint</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+    <style name="LedData">
+        <item name="android:fontFamily">@font/be_medium</item>
+        <item name="android:textSize">@dimen/type_data</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="LedBody">
+        <item name="android:fontFamily">@font/be_medium</item>
+        <item name="android:textSize">@dimen/type_body</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="LedAction">
+        <item name="android:fontFamily">@font/be_semibold</item>
+        <item name="android:textSize">@dimen/type_action</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="LedSection">
+        <item name="android:fontFamily">@font/be_semibold</item>
+        <item name="android:textSize">@dimen/type_section</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="LedTitle">
+        <item name="android:fontFamily">@font/be_bold</item>
+        <item name="android:textSize">@dimen/type_title</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="LedReason">
+        <item name="android:fontFamily">@font/be_bold</item>
+        <item name="android:textSize">@dimen/type_reason</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="LedCode">
+        <item name="android:fontFamily">@font/be_bold</item>
+        <item name="android:textSize">@dimen/type_code</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="LedLabel">
+        <item name="android:fontFamily">@font/be_semibold</item>
+        <item name="android:textSize">@dimen/type_hint</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+</resources>

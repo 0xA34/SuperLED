@@ -1,5 +1,6 @@
 package vn.toantrung.led.ui
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.graphics.Typeface
 import android.text.SpannableStringBuilder
@@ -12,11 +13,13 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import java.time.Instant
 import java.time.ZoneId
@@ -53,8 +56,6 @@ class PlayerScreens(
     private var setup: View? = null
     private var setupCancelable = false
     private var last: BoxStatus? = null
-    private var sideBySide: Boolean? = null
-    private var compact: Boolean? = null
     private val autoHide = Runnable { hideInfo() }
 
     private val vi = Locale.forLanguageTag("vi-VN")
@@ -66,11 +67,21 @@ class PlayerScreens(
     init {
         for (v in listOf(idle, pairing, info)) {
             v.visibility = View.GONE
+            // ScrollView enables focus in its constructor even with focusable=false in XML.
+            v.isFocusable = false
             root.addView(v)
         }
+        root.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+            if (r - l != oldR - oldL || b - t != oldB - oldT) fitScreens()
+        }
+        fitScreens()
         touch(idle.findViewById(R.id.idle_content))
         touch(pairing.findViewById(R.id.pairing_content))
         info.setOnClickListener { hideInfo() }
+        info.setOnLongClickListener {
+            actions.openTools()
+            true
+        }
         info.isFocusable = false
     }
 
@@ -93,6 +104,16 @@ class PlayerScreens(
         v.isFocusable = false
     }
 
+    fun scroll(event: KeyEvent): Boolean {
+        if (isSetupVisible || isInfoVisible) return false
+        val screen = when {
+            pairing.visibility == View.VISIBLE -> pairing
+            idle.visibility == View.VISIBLE -> idle
+            else -> return false
+        }
+        return (screen as ScrollView).executeKeyEvent(event)
+    }
+
     fun render(s: BoxStatus) {
         last = s
         when (ScreenRules.screen(s)) {
@@ -109,7 +130,20 @@ class PlayerScreens(
         if (isInfoVisible) renderInfo(s)
     }
 
+    private val easing = PathInterpolator(0.2f, 0f, 0f, 1f)
+
+    private fun enter(view: View, duration: Int) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        view.animate().cancel()
+        view.alpha = DIMMED_ALPHA
+        view.animate().alpha(1f).setDuration(activity.resources.getInteger(duration).toLong()).setInterpolator(easing).start()
+    }
+
     private fun show(screen: View?) {
+        if (screen != null && screen.visibility != View.VISIBLE && !isInfoVisible && !isSetupVisible) {
+            enter(if (screen === pairing) pairing.findViewById(R.id.pairing_columns) else idle.findViewById(R.id.idle_title),
+                R.integer.motion_enter)
+        }
         pairing.visibility = if (screen === pairing) View.VISIBLE else View.GONE
         idle.visibility = if (screen === idle) View.VISIBLE else View.GONE
     }
@@ -117,7 +151,6 @@ class PlayerScreens(
     // Pairing
 
     private fun renderPairing(s: BoxStatus) {
-        arrangeColumns()
         val showCode = ScreenRules.showCode(s)
         text(pairing, R.id.pairing_code, if (showCode) ScreenRules.groupCode(s.pairingCode) else str(R.string.pair_placeholder))
         text(
@@ -135,7 +168,12 @@ class PlayerScreens(
                 else -> str(R.string.pair_waiting)
             },
         )
-        status.setTextColor(color(if (s.pairingProblem.isNotEmpty()) R.color.status_error else R.color.text_secondary))
+        when {
+            s.pairingProblem.isNotEmpty() -> badge(status, R.drawable.ic_error, R.color.status_error, R.color.status_danger_bg)
+            !ScreenRules.isCode(s.pairingCode) -> badge(status, R.drawable.ic_hourglass, R.color.status_info_fg, R.color.status_info_bg)
+            !showCode -> badge(status, R.drawable.ic_error, R.color.status_error, R.color.status_danger_bg)
+            else -> badge(status, R.drawable.ic_clock, R.color.status_warn_fg, R.color.status_warn_bg)
+        }
         text(
             pairing,
             R.id.pairing_details,
@@ -149,38 +187,101 @@ class PlayerScreens(
         )
     }
 
-    /** Code and device card side by side on wide screens, stacked on tall ones. */
-    private fun arrangeColumns() {
-        if (root.width == 0) return
-        val wide = ScreenRules.sideBySide(root.width, root.height)
-        if (wide == sideBySide) return
-        sideBySide = wide
+    private fun px(id: Int) = activity.resources.getDimensionPixelSize(id)
+
+    private fun safe(size: Int) = kotlin.math.ceil(activity.resources.getFraction(R.fraction.safe_edge, size, size)).toInt()
+
+    private fun View.sizeText(id: Int, size: Int) =
+        findViewById<TextView>(id).setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size).toFloat())
+
+    private fun fitScreens() {
+        if (root.width == 0 || root.height == 0) return
+        val x = safe(root.width)
+        val y = safe(root.height)
+        for (screen in listOf(idle, pairing)) screen.setPadding(x, y, x, y)
+        val width = root.width - x * 2
+        val height = root.height - y * 2
+        val short = ScreenRules.compact(root.height / activity.resources.displayMetrics.density)
+        val wide = ScreenRules.sideBySide(width, height) && width >= px(R.dimen.column_min) * 2
+        val banner = wide && width >= height * 3
+        val small = short || width < px(R.dimen.form_max)
+        val gap = px(if (small) R.dimen.space_2 else R.dimen.space_4)
         val columns = pairing.findViewById<LinearLayout>(R.id.pairing_columns)
-        columns.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-        for (i in 0 until columns.childCount) {
-            val p =
-                LinearLayout.LayoutParams(
-                    if (wide) 0 else ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    if (wide) 1f else 0f,
-                )
-            if (i > 0) {
-                if (wide) p.marginStart = dp(32) else p.topMargin = dp(24)
-            }
-            p.gravity = Gravity.CENTER_VERTICAL
-            columns.getChildAt(i).layoutParams = p
+        val help = pairing.findViewById<View>(R.id.pair_help)
+        val summary = pairing.findViewById<LinearLayout>(R.id.pair_summary)
+        val host = if (banner) columns else summary
+        if (help.parent !== host) {
+            (help.parent as ViewGroup).removeView(help)
+            host.addView(help)
         }
+        if (!banner) help.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = gap }
+        columns.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        (columns.layoutParams as LinearLayout.LayoutParams).apply {
+            topMargin = if (banner) 0 else gap
+            bottomMargin = topMargin
+        }
+        for (i in 0 until columns.childCount) {
+            val weight = when {
+                !wide -> 0f
+                banner -> if (i == 0) 0.4f else 0.3f
+                i == 0 -> 0.56f
+                else -> 0.44f
+            }
+            columns.getChildAt(i).layoutParams = LinearLayout.LayoutParams(
+                if (wide) 0 else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, weight,
+            ).apply {
+                if (i > 0) {
+                    if (wide) marginStart = gap * 2 else topMargin = gap
+                }
+                gravity = Gravity.CENTER_VERTICAL
+            }
+        }
+        pairing.findViewById<View>(R.id.pair_brand).visibility = if (short) View.GONE else View.VISIBLE
+        val code = pairing.findViewById<TextView>(R.id.pairing_code)
+        code.layoutParams = code.layoutParams.apply { this.height = px(if (small) R.dimen.code_short else R.dimen.code_height) }
+        pairing.sizeText(R.id.pairing_details, if (small) R.dimen.type_small else R.dimen.type_data)
+        pairing.sizeText(R.id.pairing_status, if (small) R.dimen.type_hint else R.dimen.type_body)
+        pairing.sizeText(R.id.pair_steps_text, if (small) R.dimen.type_small else R.dimen.type_hint)
+        summary.setPadding(gap, gap, gap, gap)
+        idle.findViewById<View>(R.id.idle_logo).visibility = if (small) View.GONE else View.VISIBLE
+        idle.findViewById<View>(R.id.idle_brand).visibility = if (small) View.GONE else View.VISIBLE
+        idle.findViewById<LinearLayout>(R.id.idle_time).orientation =
+            if (short && wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        idle.sizeText(R.id.idle_title, if (small) R.dimen.type_compact_title else R.dimen.type_reason)
+        idle.sizeText(R.id.idle_detail, if (small) R.dimen.type_data else R.dimen.type_body)
+        idle.sizeText(R.id.idle_status, if (small) R.dimen.type_small else R.dimen.type_data)
+        idle.sizeText(R.id.idle_clock, if (small) R.dimen.type_action else R.dimen.type_title)
+        info.layoutParams = (info.layoutParams as FrameLayout.LayoutParams).apply {
+            setMargins(x, y, x, y)
+        }
+        info.setPadding(gap, gap, gap, gap)
+        info.sizeText(R.id.info_footer, if (small) R.dimen.type_small else R.dimen.type_hint)
+        setup?.let(::fitForm)
+    }
+
+    private fun badge(view: TextView, icon: Int, foreground: Int, background: Int) {
+        if (view.tag == icon) return
+        if (view.tag != null) enter(view, R.integer.motion_fast)
+        view.tag = icon
+        view.setTextColor(color(foreground))
+        view.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            activity.getDrawable(icon)?.mutate()?.apply { setTint(color(foreground)) }, null, null, null,
+        )
+        view.setBackgroundResource(R.drawable.bg_status)
+        view.background.mutate().setTint(color(background))
     }
 
     // Idle
 
     private fun renderIdle(s: BoxStatus) {
-        fitIdle()
         val now = Instant.ofEpochMilli(s.trustedNowMs ?: System.currentTimeMillis()).atZone(zoneOf(s.zone))
         text(idle, R.id.idle_clock, clockFormat.format(now))
         text(idle, R.id.idle_date, dateFormat.format(now).replaceFirstChar { it.titlecase(vi) })
+        val reason = ScreenRules.idleReason(s)
         val (title, detail) =
-            when (ScreenRules.idleReason(s)) {
+            when (reason) {
                 IdleReason.NO_CLOCK -> str(R.string.idle_no_clock_title) to str(R.string.idle_no_clock_detail)
                 IdleReason.LOADING -> str(R.string.idle_loading_title) to str(R.string.idle_loading_detail)
                 IdleReason.DOWNLOADING -> str(R.string.idle_downloading_title) to str(R.string.idle_downloading_detail)
@@ -196,19 +297,27 @@ class PlayerScreens(
         text(idle, R.id.idle_detail, detail)
         val (line, online) = connection(s)
         val version = s.activeVersion
-        text(idle, R.id.idle_status, if (version != null && version > 0) line + " · " + str(R.string.status_version, version) else line)
-        idle.findViewById<View>(R.id.idle_dot).background.mutate().setTint(color(if (online) R.color.status_ok else R.color.status_warn))
-    }
-
-    /** On short screens (phone in landscape) drop the big logo so everything fits without scrolling. */
-    private fun fitIdle() {
-        if (root.height == 0) return
-        val small = ScreenRules.compact(root.height / activity.resources.displayMetrics.density)
-        if (small == compact) return
-        compact = small
-        idle.findViewById<View>(R.id.idle_logo).visibility = if (small) View.GONE else View.VISIBLE
-        idle.findViewById<TextView>(R.id.idle_brand).setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 28f else 40f)
-        idle.findViewById<TextView>(R.id.idle_clock).setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 52f else 72f)
+        text(idle, R.id.idle_status, if (version != null && version > 0) str(R.string.status_with_version, line, str(R.string.status_version, version)) else line)
+        val signal = idle.findViewById<View>(R.id.idle_dot)
+        if (signal.tag != online) {
+            signal.tag = online
+            signal.setBackgroundResource(if (online) R.drawable.ic_wifi else R.drawable.ic_offline)
+            signal.background.mutate().setTint(color(if (online) R.color.status_ok else R.color.status_idle_fg))
+        }
+        val heading = idle.findViewById<TextView>(R.id.idle_title)
+        if (heading.tag != reason) {
+            heading.tag = reason
+            val (icon, tint) = when (reason) {
+                IdleReason.ERROR, IdleReason.UNPLAYABLE -> R.drawable.ic_error to R.color.status_error
+                IdleReason.WINDOW -> R.drawable.ic_clock to R.color.status_warn_fg
+                IdleReason.DOWNLOADING, IdleReason.LOADING -> R.drawable.ic_download to R.color.status_info_fg
+                IdleReason.NO_CLOCK -> R.drawable.ic_clock to R.color.status_info_fg
+                else -> R.drawable.ic_calendar to R.color.status_idle_fg
+            }
+            heading.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                activity.getDrawable(icon)?.mutate()?.apply { setTint(color(tint)) }, null, null, null,
+            )
+        }
     }
 
     private fun connection(s: BoxStatus): Pair<String, Boolean> {
@@ -225,6 +334,7 @@ class PlayerScreens(
 
     fun showInfo() {
         last?.let { renderInfo(it) }
+        if (!isInfoVisible) enter(info, R.integer.motion_fast)
         info.visibility = View.VISIBLE
         dimBehindInfo(true)
         info.removeCallbacks(autoHide)
@@ -235,6 +345,8 @@ class PlayerScreens(
     fun hideInfo(): Boolean {
         val wasOpen = isInfoVisible
         info.removeCallbacks(autoHide)
+        info.animate().cancel()
+        info.alpha = 1f
         info.visibility = View.GONE
         dimBehindInfo(false)
         return wasOpen
@@ -290,13 +402,13 @@ class PlayerScreens(
             info,
             R.id.info_text,
             rows(
-                R.string.label_device to str(R.string.info_device, s.deviceName, s.sdk, s.ip, s.screenSize),
-                R.string.label_server to s.server,
-                R.string.label_box_id to if (s.paired) s.boxId else str(R.string.info_not_paired),
                 R.string.label_connection to connection,
                 R.string.label_sync to sync,
                 R.string.label_schedule to schedule,
                 R.string.label_playing to playing,
+                R.string.label_device to str(R.string.info_device, s.deviceName, s.sdk, s.ip, s.screenSize),
+                R.string.label_server to s.server,
+                R.string.label_box_id to if (s.paired) s.boxId else str(R.string.info_not_paired),
                 R.string.label_server_time to time,
                 R.string.label_storage to ScreenRules.bytes(s.freeBytes),
                 R.string.label_autostart to str(if (s.isHomeApp) R.string.info_home_yes else R.string.info_home_no),
@@ -350,11 +462,35 @@ class PlayerScreens(
         }
     }
 
-    /** Keeps the form at most about 600dp wide, centred, on TVs and tablets. */
     private fun fitForm(v: View) {
-        val form = v.findViewById<View>(R.id.setup_form)
-        val side = maxOf(dp(32), (root.width - dp(600)) / 2)
-        form.setPadding(side, form.paddingTop, side, form.paddingBottom)
+        if (root.width == 0 || root.height == 0) return
+        val form = v.findViewById<LinearLayout>(R.id.setup_form)
+        val safeX = safe(root.width)
+        val safeY = safe(root.height)
+        val compact = ScreenRules.compact(root.height / activity.resources.displayMetrics.density)
+        val split = compact && root.width - safeX * 2 >= px(R.dimen.form_column) * 2
+        val small = compact || root.width - safeX * 2 < px(R.dimen.form_max)
+        val max = px(R.dimen.form_max) * if (split) 2 else 1
+        val side = maxOf(safeX, (root.width - max) / 2)
+        v.setPadding(side, safeY, side, safeY)
+        form.orientation = if (split) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        for (i in 0 until form.childCount) {
+            form.getChildAt(i).layoutParams = LinearLayout.LayoutParams(
+                if (split) 0 else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                if (split) 1f else 0f,
+            ).apply {
+                if (i > 0) {
+                    if (split) marginStart = px(R.dimen.space_6) else topMargin = px(R.dimen.space_4)
+                }
+            }
+        }
+        v.findViewById<View>(R.id.setup_brand).visibility = if (compact) View.GONE else View.VISIBLE
+        v.sizeText(R.id.setup_heading, if (small) R.dimen.type_section else R.dimen.type_title)
+        v.sizeText(R.id.setup_explanation, if (small) R.dimen.type_hint else R.dimen.type_body)
+        v.sizeText(R.id.setup_examples, if (small) R.dimen.type_small else R.dimen.type_hint)
+        for (id in listOf(R.id.setup_url, R.id.setup_cancel, R.id.setup_connect)) {
+            v.sizeText(id, if (small) R.dimen.type_data else R.dimen.type_action)
+        }
     }
 
     fun setupError(message: String) {
@@ -406,12 +542,15 @@ class PlayerScreens(
         val out = SpannableStringBuilder()
         val dim = color(R.color.text_secondary)
         for ((label, value) in rows) {
-            if (out.isNotEmpty()) out.append('\n')
+            if (out.isNotEmpty()) {
+                out.append('\n')
+                if (label == R.string.label_device || label == R.string.label_storage) out.append('\n')
+            }
             val start = out.length
-            out.append(str(label)).append("  ")
+            out.append(str(label)).append(str(R.string.row_space))
             out.setSpan(ForegroundColorSpan(dim), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             val valueStart = out.length
-            out.append(value.ifBlank { "—" })
+            out.append(value.ifBlank { str(R.string.row_empty) })
             out.setSpan(StyleSpan(Typeface.BOLD), valueStart, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         return out
@@ -432,8 +571,6 @@ class PlayerScreens(
         activity.resources.getQuantityString(id, n.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), n)
 
     private fun color(id: Int): Int = activity.getColor(id)
-
-    private fun dp(value: Int): Int = (value * activity.resources.displayMetrics.density).toInt()
 
     companion object {
         const val INFO_VISIBLE_MS = 15_000L

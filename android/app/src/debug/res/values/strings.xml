@@ -1,0 +1,5 @@
+<resources>
+    <string name="sample_name">Box hội trường</string>
+    <string name="sample_error">Không kết nối được máy chủ.</string>
+    <string name="sample_server" translatable="false">https://led.example.org</string>
+</resources>

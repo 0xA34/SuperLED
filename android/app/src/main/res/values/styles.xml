@@ -1,0 +1,15 @@
+<resources>
+    <style name="LedScreen">
+        <item name="android:background">@color/screen_background</item>
+        <item name="android:fillViewport">true</item>
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+        <item name="android:focusable">false</item>
+        <item name="android:scrollbars">none</item>
+    </style>
+    <style name="LedBadge" parent="LedData">
+        <item name="android:drawablePadding">@dimen/space_2</item>
+        <item name="android:paddingHorizontal">@dimen/space_3</item>
+        <item name="android:paddingVertical">@dimen/space_1</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+</resources>

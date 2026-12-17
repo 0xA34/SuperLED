@@ -1,40 +1,30 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Bảng thông tin để kiểm tra Box: chạm màn hình (hoặc nút INFO trên remote) để hiện/ẩn, tự ẩn sau 15 giây -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/info_panel"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
+    android:id="@+id/info_panel"
     android:layout_gravity="top|start"
-    android:layout_margin="16dp"
     android:background="@drawable/bg_info_panel"
     android:orientation="vertical"
-    android:padding="16dp"
+    android:padding="@dimen/space_4"
     android:visibility="gone">
-
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:letterSpacing="0.05"
+        style="@style/LedAction"
         android:text="@string/info_title"
-        android:textColor="@color/brand_primary"
-        android:textSize="15sp"
-        android:textStyle="bold" />
-
-    <TextView
+        android:textColor="@color/text_accent" />
+    <vn.toantrung.led.ui.InfoRows
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:id="@+id/info_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:lineSpacingExtra="4dp"
-        android:maxWidth="640dp"
-        android:textColor="@color/text_primary"
-        android:textSize="14sp" />
-
+        android:layout_weight="1"
+        style="@style/LedData"
+        android:layout_marginVertical="@dimen/space_2"
+        android:fontFeatureSettings="tnum" />
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/info_hint"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp" />
+        android:id="@+id/info_footer"
+        style="@style/LedHint"
+        android:text="@string/info_hint" />
 </LinearLayout>
