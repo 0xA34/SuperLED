@@ -2,7 +2,7 @@
 
 Player chạy trên Android Box hoặc Android TV, theo SRS 1.2 và [README tổng thể](../README.md). Box ghép với máy chủ `server/`, lưu lịch cùng các file đã kiểm tra SHA-256 vào bộ nhớ trong, rồi phát theo giờ. Khi mất Internet, Box vẫn phát từ phiên bản đã kích hoạt.
 
-**Android thống nhất viết bằng Kotlin.** Bản pilot Java trong `app/src/main/java/vn/toantrung/led/*.java` do Trần Hữu Trọng viết (commit `39c2b25`). Nhóm Android lấy nó làm bản tham chiếu rồi **thay từng gói bằng Kotlin** trong cùng module. App hiện chạy hoàn toàn bằng Kotlin, từ `PlayerActivity.kt` trở đi. Ba file Java còn lại (`Link.java`, `LocalStore.java`, `Rules.java`) không còn được app dùng và chờ xóa ở mốc M4. Không thêm file Java mới.
+**Android thống nhất viết bằng Kotlin.** Bản pilot Java trong `app/src/main/java/vn/toantrung/led/*.java` do Trần Hữu Trọng viết (commit `39c2b25`). Nhóm Android lấy nó làm bản tham chiếu rồi **thay từng gói bằng Kotlin** trong cùng module. Từ mốc M4, app chỉ còn Kotlin: mọi file Java của pilot đã được xóa (xem trong lịch sử git). Không thêm file Java mới.
 
 ## Cấu trúc
 
@@ -20,16 +20,16 @@ Player chạy trên Android Box hoặc Android TV, theo SRS 1.2 và [README tổ
 | `…/system/` | Tự bật khi khởi động, làm Home mặc định | Chí Thái |
 | `…/PlayerActivity.kt` | Màn hình duy nhất: nối `scheduler`, `playback`, `ui`, `system` | Chí Thái |
 | `…/BoxRuntime.kt` | Nối phần dữ liệu của Minh Hiền với màn hình: ghép, đồng bộ, thu hồi, đổi máy chủ. Mỗi tiến trình chỉ có một | Cả hai |
-| `app/src/test/` | Kiểm thử JUnit và Robolectric, gồm 5 ca của bản pilot | Cả hai |
+| `app/src/test/` | Kiểm thử JUnit và Robolectric. Các ca của bản pilot đã có bản Kotlin tương ứng | Cả hai |
 | `dist/LED-Player-pilot.apk` | APK pilot để cài thử (`vn.toantrung.led.pilot`) | |
 
 **Thay Java bằng Kotlin:**
 
 | File Java của pilot | Thay bằng | Người | Trạng thái |
 |---|---|---|---|
-| `Link.java`: ghép, heartbeat, đồng bộ, tải, WebSocket | `pairing/`, `network/`, `sync/` | Minh Hiền | App không còn dùng, chờ xóa |
-| `LocalStore.java`: SQLite, file media, lượt phát | `storage/`, `cache/` | Minh Hiền | App không còn dùng, chờ xóa |
-| `Rules.java`: chọn lịch, hạn media, khung tải | `scheduler/`; riêng khung tải chuyển sang `sync/` | Chí Thái (khung tải: Minh Hiền) | Chỉ còn khung tải cho `Link.java`, xóa cùng `Link.java` |
+| `Link.java`: ghép, heartbeat, đồng bộ, tải, WebSocket | `pairing/`, `network/`, `sync/` | Minh Hiền | Đã xóa |
+| `LocalStore.java`: SQLite, file media, lượt phát | `storage/`, `cache/` | Minh Hiền | Đã xóa |
+| `Rules.java`: chọn lịch, hạn media, khung tải | `scheduler/`; riêng khung tải chuyển sang `sync/` | Chí Thái (khung tải: Minh Hiền) | Đã xóa cùng `Link.java` |
 | `PlayerActivity.java`: phát, mẫu thử, nhập URL | `playback/`, `ui/`, `PlayerActivity.kt` | Chí Thái | Đã xóa |
 | `Boot.java` | `system/` | Chí Thái | Đã xóa |
 

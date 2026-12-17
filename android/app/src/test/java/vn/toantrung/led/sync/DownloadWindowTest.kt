@@ -1,5 +1,6 @@
 package vn.toantrung.led.sync
 
+import java.time.OffsetDateTime
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,6 +40,16 @@ class DownloadWindowTest {
         val c = Config(zone = "Asia/Ho_Chi_Minh", from = "01:00", to = "05:00")
         assertTrue(DownloadWindow.isOpen(c, at(20)))
         assertFalse(DownloadWindow.isOpen(c, at(2)))
+    }
+
+    @Test
+    fun windowAcrossMidnightExcludesEnd() {
+        // A real date: in 1970 Ho Chi Minh City was UTC+8, not +7.
+        val c = Config(zone = "Asia/Ho_Chi_Minh", from = "22:00", to = "02:00")
+        fun local(t: String) = OffsetDateTime.parse("${t}+07:00").toInstant().toEpochMilli()
+        assertTrue(DownloadWindow.isOpen(c, local("2026-12-07T22:00:00")))
+        assertTrue(DownloadWindow.isOpen(c, local("2026-12-08T01:59:00")))
+        assertFalse(DownloadWindow.isOpen(c, local("2026-12-08T02:00:00")))
     }
 
     @Test

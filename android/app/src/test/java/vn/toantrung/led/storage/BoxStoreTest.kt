@@ -89,6 +89,21 @@ class BoxStoreTest {
     }
 
     @Test
+    fun playCutByPowerLossKeepsItsSavedTimeAcrossRestartUntilConfirmed() {
+        store.open(PlayEvent("run1", "f1", "", 1, 1000, 3200, Outcome.COMPLETE))
+        assertTrue(store.pendingPlays().isEmpty())
+        store.close() // power cut: the play is still open
+        store = BoxStore(context)
+        store.recover()
+        val batch = store.pendingPlays()
+        assertEquals(Outcome.UNKNOWN, batch.single().outcome)
+        assertEquals(3200L, batch.single().played)
+        assertEquals(batch, store.pendingPlays()) // still there until the server confirms
+        store.confirm(batch)
+        assertTrue(store.pendingPlays().isEmpty())
+    }
+
+    @Test
     fun confirmDeletesOnlySentPlays() {
         store.open(play("p1")); store.close("p1", 1, Outcome.COMPLETE)
         store.open(play("p2")); store.close("p2", 1, Outcome.ERROR)
