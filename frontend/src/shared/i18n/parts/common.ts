@@ -1,9 +1,16 @@
 /** Chuỗi i18n — phần common (gộp trong vi.ts). */
 
+import { company } from '@/shared/config/company';
+
 export const app = {
-  name: 'LED Center',
+  name: company.name,
   tagline: 'Điều khiển trình chiếu màn hình LED tập trung',
-  version: 'SRS v1.2',
+  version: company.tagline,
+  description: company.description,
+  technicalSupport: 'Hỗ trợ kỹ thuật',
+  customerService: 'Chăm sóc khách hàng',
+  sales: 'Kinh doanh',
+  registrationNumber: 'GPKD',
   demoBadge: 'DỮ LIỆU MÔ PHỎNG',
 } as const;
 

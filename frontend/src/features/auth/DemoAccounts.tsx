@@ -11,9 +11,9 @@ interface DemoAccount {
 
 const DEMO_ACCOUNTS: DemoAccount[] = [
   { username: 'superadmin', label: 'Super Admin', desc: 'Toàn hệ thống · cây đơn vị · tài khoản · cấu hình' },
-  { username: 'hcm.admin', label: 'Unit Admin', desc: 'Cụm TP.HCM · quản lý đơn vị con được cấp (Q1, Q7)' },
-  { username: 'op.hcm', label: 'Operator', desc: 'Cụm TP.HCM · 2 Box được giao · không thấy quản trị tài khoản' },
-  { username: 'op.q1', label: 'Operator (toàn phạm vi)', desc: 'Quận 1 · được gán lịch cho cả đơn vị' },
+  { username: 'hcm.admin', label: 'Unit Admin', desc: 'Văn phòng Toàn Trung · quản lý showroom và dự án Bình Vinh' },
+  { username: 'op.hcm', label: 'Operator', desc: 'Văn phòng Toàn Trung · 2 Box được giao · không thấy quản trị tài khoản' },
+  { username: 'op.q1', label: 'Operator (toàn phạm vi)', desc: 'Showroom Toàn Trung · được gán lịch cho cả đơn vị' },
   { username: 'locked.user', label: 'Tài khoản bị khóa', desc: 'Demo trạng thái khóa tài khoản (BE-01)', locked: true },
 ];
 

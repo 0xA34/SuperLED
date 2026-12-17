@@ -89,7 +89,7 @@ export const pairing = {
   },
   devHint: {
     title: 'Ghi chú mô phỏng (demo)',
-    line1: 'Mã đang chờ: 482913 (HN · Sảnh phụ), 715204 và 604217 (HAI Box trùng tên "HCM · Sảnh B (Box thay thế)"), 390118 (HCM · Sảnh chính A), 246801 (Box lỗi cấp token lần đầu).',
+    line1: 'Mã đang chờ: 482913 (LOTTE MART · LED cong bổ sung), 715204 và 604217 (HAI Box trùng tên "Toàn Trung · LED GOB (Box thay thế)"), 390118 (Toàn Trung · LED Indoor), 246801 (Box lỗi cấp token lần đầu).',
     line2: 'Mã hết hạn: 560377 · Mã đã dùng: 901884 · Nhập 000000 để thử mã sai.',
   },
 } as const;

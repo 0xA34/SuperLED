@@ -64,6 +64,9 @@
 :root,
 [data-theme='dark'] {
   --bg: #0b0e13;
+  --brand-ink: #f1f6ff;
+  --brand-detail: #43c8e8;
+  --brand-line: #efa62e;
   --bg-grid: rgba(255, 255, 255, 0.022);
   --surface: #11151c;
   --surface-2: #161b24;
@@ -117,6 +120,9 @@
 /* ================= LIGHT ================= */
 [data-theme='light'] {
   --bg: #eef1f5;
+  --brand-ink: #084b8d;
+  --brand-detail: #0085a6;
+  --brand-line: #efa62e;
   --bg-grid: rgba(15, 30, 50, 0.03);
   --surface: #ffffff;
   --surface-2: #f4f6f9;

@@ -7,8 +7,8 @@ describe('resolveContent — NT-02 theo mọi mốc biên', () => {
   // Seed NT-02: lịch đơn vị 08:00–17:00 (pl-1); lịch riêng Box Sảnh (dev-hcm-1) 09:00–09:15 (pl-2) cùng priority;
   // lịch T2 22:00–02:00 (pl-2) priority HIGH hơn → thắng khi chồng.
   const schedules: ScheduleRule[] = [
-    rule({ id: 'sch-1', title: 'Giờ hành chính HCM', scope: 'unit', priority: 'MEDIUM', days: [], startMin: 480, endMin: 1020, playlistId: 'pl-1' }),
-    rule({ id: 'sch-2', title: 'Chào sảnh 15 phút', scope: 'device', deviceId: 'dev-hcm-1', priority: 'MEDIUM', days: [], startMin: 540, endMin: 555, playlistId: 'pl-2' }),
+    rule({ id: 'sch-1', title: 'Giờ làm việc Toàn Trung', scope: 'unit', priority: 'MEDIUM', days: [], startMin: 480, endMin: 1020, playlistId: 'pl-1' }),
+    rule({ id: 'sch-2', title: 'Giới thiệu LED Indoor 15 phút', scope: 'device', deviceId: 'dev-hcm-1', priority: 'MEDIUM', days: [], startMin: 540, endMin: 555, playlistId: 'pl-2' }),
     rule({ id: 'sch-3', title: 'Đêm thứ Hai', scope: 'unit', priority: 'HIGH', days: [1], startMin: 1320, endMin: 120, playlistId: 'pl-2' }),
   ];
   const playlists = [
@@ -24,7 +24,7 @@ describe('resolveContent — NT-02 theo mọi mốc biên', () => {
     expect(r.mediaIds).toEqual(['m1']);
     expect(r.reason.source).toBe('SCHEDULE');
     expect(r.reason.key).toBe('schedules.reason.schedule');
-    expect(r.reason.params).toMatchObject({ title: 'Giờ hành chính HCM' });
+    expect(r.reason.params).toMatchObject({ title: 'Giờ làm việc Toàn Trung' });
   });
 
   it('08:59 chưa tới lịch riêng → vẫn lịch đơn vị', () => {

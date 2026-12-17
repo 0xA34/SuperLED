@@ -15,6 +15,7 @@ import { Spinner } from '@/shared/ui/States';
 import { toast } from '@/shared/ui/toast-store';
 import { IconX } from '@/shared/ui/icons/status';
 import { z } from 'zod';
+import { CompanyFooter } from '@/shared/ui/CompanyFooter';
 
 /** Đếm số Box đang chờ ghép (mã còn hiệu lực) cho badge trên menu — FE-02. */
 function usePendingPairingCount(): number {
@@ -107,6 +108,7 @@ export function AppShell() {
             <Outlet />
           </Suspense>
         </main>
+        <CompanyFooter />
       </div>
       <CommandPalette />
     </div>

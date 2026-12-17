@@ -142,7 +142,7 @@ Be Vietnam Pro dùng bốn trọng lượng 400/500/600/700. Ưu tiên 500 trở
 | shadow-sm/md/pop | elevation_flat 0dp | Phân lớp bằng nền đặc, viền và scrim. Không blur hoặc bóng động |
 | z-overlay/modal | Thứ tự View và cửa sổ dialog | Giữ trật tự PlayerActivity, không thêm lớp thường trực |
 | Riêng TV | control_min 56dp, compact_min 48dp, form_max 640dp | Vùng bấm, hàng menu và độ rộng đọc URL. Bỏ kích thước thanh điều hướng Web |
-| Icon Web 16px | icon_status 24dp, icon_action 32dp, brand_size 64dp, brand_compact 32dp | Icon trạng thái tự vẽ trên viewport 24, nét 1,75, đầu và góc tròn. Logo màn hình có nút phát dùng hình học riêng. Cụm logo và tên công ty căn giữa |
+| Icon Web 16px | icon_status 24dp, icon_action 32dp, brand_size 64dp, brand_compact 40dp | Icon trạng thái tự vẽ trên viewport 24, nét 1,75, đầu và góc tròn. Logo màn hình có nút phát dùng hình học riêng. Cụm logo và tên công ty căn giữa |
 
 ### Thành phần và thao tác
 
@@ -177,7 +177,7 @@ OK / Menu   Công cụ                   INFO   Thông tin thiết bị
 
 Khi xin mã dùng đồng hồ cát và placeholder. Chờ duyệt dùng đồng hồ. Hết hạn hoặc lỗi ẩn số và đếm ngược ngay, hiện nhãn tương ứng. Không có nút lấy lại mã giả. Gợi ý Web theo thứ tự Ghép thiết bị → Đối chiếu mã → Chọn đơn vị và xác nhận.
 
-**Idle** giữ kết nối và phiên bản ở vùng trên. Chính giữa là biểu tượng, lý do lớn nhất và câu giải thích ngay dưới. Ngày giờ nằm ở vùng phụ, gợi ý remote ở cuối. Không khung lồng, không mảng sáng lớn. Khi thấp, bỏ logo lớn và chuyển giờ sang bên cạnh lý do. Không tự làm tối sau một khoảng thời gian mới.
+**Idle** giữ kết nối và phiên bản ở vùng trên. Chính giữa là biểu tượng, lý do lớn nhất và câu giải thích ngay dưới. Ngày giờ nằm ở vùng phụ, gợi ý remote ở cuối. Không khung lồng, không mảng sáng lớn. Khi thấp, dùng logo gọn 40dp, vẫn hiện tên công ty và chuyển giờ sang bên cạnh lý do. Không tự làm tối sau một khoảng thời gian mới.
 
 **Info** bảng đặc ở góc trên phía đầu dòng trong vùng an toàn, vừa nội dung. Nhóm 1 gồm kết nối, đồng bộ, lịch, đang phát. Nhóm 2 gồm thiết bị, máy chủ, mã Box và giờ máy chủ. Nhóm 3 gồm dung lượng, tự bật và phiên bản app. Giữ một info_text có thể dùng Layout của TextView để vẽ các dải dòng liên tiếp thành nhiều cột khi thấp, đo theo nội dung và ngắt tại ranh giới hàng. Không tạo bản sao hay rút ngắn dữ liệu kiểm thử. Tự ẩn 15 giây. Chỉ idle_content và pairing_content về alpha 0,3 trong lúc mở, root giữ 1. Video không đổi.
 
@@ -320,3 +320,8 @@ M	android/app/src/main/res/values/colors.xml
 M	android/app/src/main/res/values/strings.xml
 M	android/app/src/main/res/values/themes.xml
 ```
+
+
+### Sửa bố cục khi xoay ngang
+
+Giữ cụm thương hiệu trên Setup, Pairing và Idle khi chiều cao dưới 520dp. Logo chuyển từ 64dp sang 40dp. Màn ghép ngang thấp cho phép hai cột từ tổng chiều rộng hữu dụng 480dp. Khi chuyển màn sau khi xoay, PlayerScreens áp dụng lại bố cục theo kích thước root hiện tại. Thêm test xoay 360×640 → 640×360 → 1920×360 → 360×640, kiểm tra thương hiệu, thông số, mã ghép và biểu mẫu kết nối.

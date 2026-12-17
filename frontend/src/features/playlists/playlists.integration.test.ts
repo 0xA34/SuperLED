@@ -89,7 +89,7 @@ describe('BE-09 · Playlist — tích hợp qua MSW', () => {
     const before = JSON.stringify(rel.snapshot);
     const token = await login('hcm.admin');
     const r = await call('PATCH', '/playlists/pl-1', token, {
-      name: 'Chuẩn sảnh (đổi tên)',
+      name: 'Giới thiệu Toàn Trung (đổi tên)',
       items: [{ mediaId: 'med-2', imageDurationSec: 15 }, { mediaId: 'med-1', imageDurationSec: null }],
     });
     expect(r.status).toBe(200);

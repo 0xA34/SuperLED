@@ -28,7 +28,7 @@ const dev = (over: Partial<DeviceDto>): DeviceDto => ({
 
 const LIST: DeviceDto[] = [
   dev({ id: 'a', name: 'HCM · Sảnh A', ipAddress: '10.20.1.11', hardwareId: 'BX-AAA', unitId: 'u-hcm', isOnline: true }),
-  dev({ id: 'b', name: 'HCM · Sảnh B', ipAddress: '10.20.1.12', hardwareId: 'BX-BBB', unitId: 'u-hcm', isOnline: false }),
+  dev({ id: 'b', name: 'Toàn Trung · LED GOB', ipAddress: '10.20.1.12', hardwareId: 'BX-BBB', unitId: 'u-hcm', isOnline: false }),
   dev({ id: 'c', name: 'HN · Sảnh', ipAddress: '10.10.1.1', hardwareId: 'BX-CCC', unitId: 'u-hn', isOnline: true, isRevoked: true }),
   dev({ id: 'd', name: 'Q1 · Trục', ipAddress: '10.31.4.1', hardwareId: 'BX-DDD', unitId: 'u-q1', isOnline: false }),
 ];
@@ -49,13 +49,13 @@ describe('filterDevices', () => {
   });
 
   it('tìm theo tên, IP hoặc mã Box, không phân biệt hoa thường', () => {
-    expect(filterDevices(LIST, { ...EMPTY_FILTER, search: 'sảnh b' }).map((d) => d.id)).toEqual(['b']);
+    expect(filterDevices(LIST, { ...EMPTY_FILTER, search: 'led gob' }).map((d) => d.id)).toEqual(['b']);
     expect(filterDevices(LIST, { ...EMPTY_FILTER, search: '10.31.4' }).map((d) => d.id)).toEqual(['d']);
     expect(filterDevices(LIST, { ...EMPTY_FILTER, search: 'bx-ccc' }).map((d) => d.id)).toEqual(['c']);
   });
 
   it('kết hợp nhiều điều kiện', () => {
-    expect(filterDevices(LIST, { search: 'sảnh', status: 'offline', unitId: 'u-hcm' }).map((d) => d.id)).toEqual(['b']);
+    expect(filterDevices(LIST, { search: 'LED', status: 'offline', unitId: 'u-hcm' }).map((d) => d.id)).toEqual(['b']);
     expect(filterDevices(LIST, { search: 'xyz', status: 'all', unitId: 'all' })).toEqual([]);
   });
 });

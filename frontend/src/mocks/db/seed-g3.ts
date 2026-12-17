@@ -18,42 +18,42 @@ export function buildPlaylists(): Playlist[] {
   const at = iso(-9 * DAY);
   return [
     {
-      id: 'pl-1', unitId: 'u-hcm', name: 'Chuẩn sảnh', description: 'Vòng lặp giờ hành chính cho sảnh chính.',
+      id: 'pl-1', unitId: 'u-hcm', name: 'Giới thiệu Toàn Trung', description: 'Giới thiệu giải pháp màn hình LED Toàn Trung trong giờ làm việc.',
       items: [item('pli-1', 'med-1', 0), item('pli-2', 'med-2', 1, 12)],
       createdAt: at, updatedAt: iso(-2 * DAY),
     },
     {
-      id: 'pl-2', unitId: 'u-hcm', name: 'Quảng cáo khai trương', description: 'Khung giờ chào sảnh + lịch đêm thứ Hai.',
+      id: 'pl-2', unitId: 'u-hcm', name: 'Giải pháp LED Indoor', description: 'Trình chiếu giải pháp LED Indoor và giới thiệu Toàn Trung.',
       items: [item('pli-3', 'med-3', 0, 15), item('pli-4', 'med-1', 1)],
       createdAt: at, updatedAt: iso(-1 * DAY),
     },
     {
-      id: 'pl-3', unitId: 'u-hcm-q1', name: 'Bản tin Q1', description: null,
+      id: 'pl-3', unitId: 'u-hcm-q1', name: 'Sản phẩm showroom Toàn Trung', description: null,
       items: [item('pli-5', 'med-6', 0, 10), item('pli-6', 'med-7', 1)],
       createdAt: at, updatedAt: iso(-2 * DAY),
     },
     {
-      id: 'pl-4', unitId: 'u-hcm-q7', name: 'Cổng chào', description: null,
+      id: 'pl-4', unitId: 'u-hcm-q7', name: 'Dự án Bình Vinh Sài Gòn', description: null,
       items: [item('pli-7', 'med-8', 0, 12)],
       createdAt: at, updatedAt: iso(-5 * DAY),
     },
     {
-      id: 'pl-5', unitId: 'u-hn', name: 'Thương hiệu HN', description: null,
+      id: 'pl-5', unitId: 'u-hn', name: 'Dự án LOTTE MART Hà Nội', description: null,
       items: [item('pli-8', 'med-9', 0), item('pli-9', 'med-10', 1, 10)],
       createdAt: at, updatedAt: iso(-4 * DAY),
     },
     {
-      id: 'pl-6', unitId: 'u-dn-sb', name: 'Nhà ga', description: null,
+      id: 'pl-6', unitId: 'u-dn-sb', name: 'LED outdoor Quy Nhơn', description: null,
       items: [item('pli-10', 'med-12', 0)],
       createdAt: at, updatedAt: iso(-6 * DAY),
     },
     {
-      id: 'pl-7', unitId: 'u-hn-hk', name: 'Hội nghị', description: null,
+      id: 'pl-7', unitId: 'u-hn-hk', name: 'LED Rubik Fuji Mart', description: null,
       items: [item('pli-11', 'med-11', 0, 15)],
       createdAt: at, updatedAt: iso(-7 * DAY),
     },
     {
-      id: 'pl-8', unitId: 'u-dn', name: 'Giới thiệu Miền Trung', description: null,
+      id: 'pl-8', unitId: 'u-dn', name: 'Dự án Toàn Trung miền Trung', description: null,
       items: [item('pli-12', 'med-14', 0)],
       createdAt: at, updatedAt: iso(-8 * DAY),
     },
@@ -61,9 +61,9 @@ export function buildPlaylists(): Playlist[] {
 }
 
 /**
- * Kịch bản NT-02 trên Cụm TP. Hồ Chí Minh (u-hcm):
+ * Kịch bản NT-02 trên Văn phòng Toàn Trung (u-hcm):
  * - sch-1: lịch đơn vị 08:00–17:00 mọi ngày, priority MEDIUM → pl-1.
- * - sch-2: lịch riêng Box "HCM · Sảnh chính A" (dev-hcm-1) 09:00–09:15 cùng priority → pl-2.
+ * - sch-2: lịch riêng Box "Toàn Trung · LED Indoor" (dev-hcm-1) 09:00–09:15 cùng priority → pl-2.
  *          09:00 lịch riêng thắng (hòa priority, riêng thiết bị thắng); 09:15 trả về lịch đơn vị.
  * - sch-3: lịch đơn vị "Đêm thứ Hai" T2 22:00–02:00, priority HIGH → pl-2.
  *          01:59 thứ Ba vẫn thuộc lịch này; 02:00 kết thúc.
@@ -75,12 +75,12 @@ export function buildSchedules(): Schedule[] {
   const put = (s: Omit<Schedule, 'createdAt' | 'updatedAt'>): Schedule => ({ ...s, createdAt: at, updatedAt: iso(-1 * DAY) });
   return [
     put({
-      id: 'sch-1', unitId: 'u-hcm', title: 'Giờ hành chính HCM', scope: 'unit', deviceId: null,
+      id: 'sch-1', unitId: 'u-hcm', title: 'Giờ làm việc Toàn Trung', scope: 'unit', deviceId: null,
       priority: 'MEDIUM', days: [], startDate: null, endDate: null,
       startMin: 8 * 60, endMin: 17 * 60, playlistId: 'pl-1', enabled: true,
     }),
     put({
-      id: 'sch-2', unitId: 'u-hcm', title: 'Chào sảnh 15 phút', scope: 'device', deviceId: 'dev-hcm-1',
+      id: 'sch-2', unitId: 'u-hcm', title: 'Giới thiệu LED Indoor 15 phút', scope: 'device', deviceId: 'dev-hcm-1',
       priority: 'MEDIUM', days: [], startDate: null, endDate: null,
       startMin: 9 * 60, endMin: 9 * 60 + 15, playlistId: 'pl-2', enabled: true,
     }),
@@ -95,33 +95,33 @@ export function buildSchedules(): Schedule[] {
       startMin: 18 * 60, endMin: 22 * 60, playlistId: 'pl-1', enabled: false,
     }),
     put({
-      id: 'sch-5', unitId: 'u-hcm-q1', title: 'Bản tin sáng Q1', scope: 'unit', deviceId: null,
+      id: 'sch-5', unitId: 'u-hcm-q1', title: 'Giới thiệu sản phẩm showroom', scope: 'unit', deviceId: null,
       priority: 'MEDIUM', days: [1, 2, 3, 4, 5, 6], startDate: null, endDate: null,
       startMin: 6 * 60, endMin: 12 * 60, playlistId: 'pl-3', enabled: true,
     }),
     // Cặp xung đột chủ đích: cùng đơn vị, cùng phạm vi đơn vị, cùng MEDIUM, chồng Thứ Tư 11:00–12:00.
     put({
-      id: 'sch-6', unitId: 'u-hcm-q1', title: 'Bản tin mở rộng thứ Tư', scope: 'unit', deviceId: null,
+      id: 'sch-6', unitId: 'u-hcm-q1', title: 'Trải nghiệm LED COB thứ Tư', scope: 'unit', deviceId: null,
       priority: 'MEDIUM', days: [3], startDate: null, endDate: null,
       startMin: 11 * 60, endMin: 14 * 60, playlistId: 'pl-3', enabled: true,
     }),
     put({
-      id: 'sch-7', unitId: 'u-hcm-q7', title: 'Cổng chào cả ngày', scope: 'unit', deviceId: null,
+      id: 'sch-7', unitId: 'u-hcm-q7', title: 'Dự án Bình Vinh cả ngày', scope: 'unit', deviceId: null,
       priority: 'LOW', days: [], startDate: null, endDate: null,
       startMin: 5 * 60, endMin: 23 * 60, playlistId: 'pl-4', enabled: true,
     }),
     put({
-      id: 'sch-8', unitId: 'u-hn', title: 'Thương hiệu giờ hành chính', scope: 'unit', deviceId: null,
+      id: 'sch-8', unitId: 'u-hn', title: 'Dự án LOTTE MART trong ngày', scope: 'unit', deviceId: null,
       priority: 'MEDIUM', days: [1, 2, 3, 4, 5], startDate: null, endDate: null,
       startMin: 7 * 60 + 30, endMin: 17 * 60 + 30, playlistId: 'pl-5', enabled: true,
     }),
     put({
-      id: 'sch-9', unitId: 'u-hn-hk', title: 'Hội nghị trong ngày', scope: 'unit', deviceId: null,
+      id: 'sch-9', unitId: 'u-hn-hk', title: 'LED Rubik Fuji Mart trong ngày', scope: 'unit', deviceId: null,
       priority: 'LOW', days: [], startDate: null, endDate: null,
       startMin: 8 * 60, endMin: 18 * 60, playlistId: 'pl-7', enabled: true,
     }),
     put({
-      id: 'sch-10', unitId: 'u-dn-sb', title: 'Nhà ga xuyên ngày', scope: 'unit', deviceId: null,
+      id: 'sch-10', unitId: 'u-dn-sb', title: 'LED outdoor Quy Nhơn trong ngày', scope: 'unit', deviceId: null,
       priority: 'LOW', days: [], startDate: null, endDate: null,
       startMin: 5 * 60, endMin: 23 * 60, playlistId: 'pl-6', enabled: true,
     }),
@@ -144,9 +144,9 @@ export function buildContentDefaults(): Map<string, UnitDefaultContent> {
   put('u-hcm-q1', 'pl-3', null);
   put('u-hcm-q7', 'pl-4', null);
   put('u-hn', 'pl-5', null);
-  put('u-hn-hk', null, 'Chào mừng quý khách đến Trung tâm Hội nghị Hà Nội');
+  put('u-hn-hk', null, 'Chào mừng quý khách đến Dự án Fuji Mart Hà Nội');
   put('u-dn-sb', 'pl-6', null);
-  put('u-dn', null, 'Cụm Miền Trung — Hạ tầng số vì cộng đồng');
+  put('u-dn', null, 'Dự án Miền Trung — Giải pháp hiển thị LED Toàn Trung');
   put('u-root', null, null);
   return map;
 }

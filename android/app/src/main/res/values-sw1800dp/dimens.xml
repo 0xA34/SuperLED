@@ -9,6 +9,7 @@
     <dimen name="radius_panel">20dp</dimen>
     <dimen name="icon_status">48dp</dimen>
     <dimen name="brand_size">128dp</dimen>
+    <dimen name="brand_compact">80dp</dimen>
     <dimen name="button_height">112dp</dimen>
     <dimen name="button_width">240dp</dimen>
     <dimen name="form_max">1280dp</dimen>
@@ -19,6 +20,7 @@
     <dimen name="banner_height">360dp</dimen>
     <dimen name="code_height">304dp</dimen>
     <dimen name="column_min">640dp</dimen>
+    <dimen name="pair_column_compact">480dp</dimen>
     <dimen name="code_short">200dp</dimen>
     <dimen name="form_column">720dp</dimen>
     <dimen name="space_1">8dp</dimen>
