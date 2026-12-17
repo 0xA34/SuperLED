@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -123,6 +124,28 @@ class SyncerTest {
         assertEquals(SyncStatus.ERROR, s.status.value)
         assertTrue(s.error.value.isNotEmpty())
         assertNull(cache.fileFor(next.files.getValue("b")))
+    }
+
+    @Test
+    fun badFileThenRestartKeepsTheRunningVersionAndItsFile() = runTest {
+        val first = manifest(1, "a")
+        api.manifest = ApiResult.Ok(first)
+        syncer().run()
+        api.manifest = ApiResult.Ok(manifest(2, "b"))
+        api.bodies["b"] = "body of X".toByteArray() // right size, wrong SHA-256
+        assertTrue(syncer().run() is SyncResult.Failed)
+
+        // Restart over the same database and media folder.
+        store.close()
+        store = BoxStore(RuntimeEnvironment.getApplication())
+        cache = MediaCache(File(tmp.root, "media"), reserveBytes = 0, freeBytes = { free })
+        val s = syncer()
+        assertEquals(1L, s.active.value?.version)
+        assertNotNull(cache.fileFor(first.files.getValue("a")))
+
+        api.bodies["b"] = "body of b".toByteArray()
+        assertEquals(SyncResult.Done, s.run())
+        assertEquals(2L, s.active.value?.version)
     }
 
     @Test
