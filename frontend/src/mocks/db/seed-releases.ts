@@ -23,9 +23,9 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
-const HCM_ADMIN = { id: 'usr-hcm-admin', name: 'Trần Thị Mai Anh' };
-const HN_ADMIN = { id: 'usr-hn-admin', name: 'Phạm Quốc Bảo' };
-const SUPER = { id: 'usr-super', name: 'Nguyễn Hoàng Nam' };
+const HCM_ADMIN = { id: 'usr-hcm-admin', name: 'Quản lý Toàn Trung (demo)' };
+const HN_ADMIN = { id: 'usr-hn-admin', name: 'Quản lý dự án Hà Nội (demo)' };
+const SUPER = { id: 'usr-super', name: 'Quản trị Toàn Trung (demo)' };
 
 interface ReleasePlan {
   unitId: string;

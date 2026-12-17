@@ -1,3 +1,5 @@
+import { CompanyBrand } from '@/shared/ui/CompanyBrand';
+import { CompanyFooter } from '@/shared/ui/CompanyFooter';
 import { MOCK_ENABLED } from '@/shared/config/mock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -122,7 +124,8 @@ export default function LoginPage() {
   /> : null, [getValues, setValue]);
 
   return (
-    <div className="flex min-h-screen items-stretch">
+    <div className="flex min-h-screen flex-col">
+      <div className="flex flex-1 items-stretch">
       <ThemeSync />
       {/* Cột trái: nhận diện hệ thống — chỉ hiện từ lg trở lên */}
       <aside className="relative hidden w-[44%] max-w-[560px] flex-col justify-between overflow-hidden border-r border-line bg-surface p-10 lg:flex">
@@ -146,19 +149,7 @@ export default function LoginPage() {
         </div>
         <div className="relative">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-accent text-accent-ink">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="3" y="3" width="5" height="5" rx="1" />
-                <rect x="9.5" y="3" width="5" height="5" rx="1" opacity="0.8" />
-                <rect x="16" y="3" width="5" height="5" rx="1" opacity="0.55" />
-                <rect x="3" y="9.5" width="5" height="5" rx="1" opacity="0.8" />
-                <rect x="9.5" y="9.5" width="5" height="5" rx="1" />
-                <rect x="16" y="9.5" width="5" height="5" rx="1" opacity="0.8" />
-                <rect x="3" y="16" width="5" height="5" rx="1" opacity="0.55" />
-                <rect x="9.5" y="16" width="5" height="5" rx="1" opacity="0.8" />
-                <rect x="16" y="16" width="5" height="5" rx="1" />
-              </svg>
-            </span>
+            <CompanyBrand />
             <div>
               <p className="text-md font-semibold tracking-tight text-ink">{t('app.name')}</p>
               <p className="text-2xs text-ink-3">{t('app.version')}</p>
@@ -168,12 +159,11 @@ export default function LoginPage() {
             {t('auth.subtitle')}
           </h1>
           <p className="mt-3 max-w-[400px] text-sm leading-relaxed text-ink-3">
-            Tải nội dung, lập lịch và giao lịch qua Internet cho Android Box tại nhiều địa điểm. Box tự phát ngoại tuyến — Web hiển thị rõ{' '}
-            <span className="text-ink-2">lịch dự kiến</span> khác với <span className="text-ink-2">nội dung thực phát</span>.
+            {t('app.description')}
           </p>
         </div>
         <div className="relative flex flex-wrap gap-x-6 gap-y-2 text-2xs text-ink-3">
-          <span>● 3 vai trò: Super Admin · Unit Admin · Operator</span>
+          <span>{t('app.version')}</span>
           {MOCK_ENABLED && <span>● {t('app.demoBadge')}</span>}
         </div>
       </aside>
@@ -182,12 +172,12 @@ export default function LoginPage() {
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-[400px]">
           <div className="mb-6 lg:hidden">
-            <p className="text-lg font-semibold text-ink">{t('app.name')}</p>
+            <div className="mb-3"><CompanyBrand /></div>
             <p className="text-xs text-ink-3">{t('auth.subtitle')}</p>
           </div>
           <div className="panel panel-accent p-6">
             <h2 className="text-lg font-semibold text-ink">{t('auth.title')}</h2>
-            <p className="mt-1 text-xs text-ink-3">Dùng tài khoản được cấp bởi quản trị đơn vị.</p>
+            <p className="mt-1 text-xs text-ink-3">Dùng tài khoản được cấp bởi quản trị hệ thống Toàn Trung.</p>
 
             <form className="mt-5 flex flex-col gap-4" onSubmit={(e) => void onSubmit(e)} noValidate>
               {formError ? (
@@ -294,6 +284,8 @@ export default function LoginPage() {
           </p>}
         </div>
       </main>
+      </div>
+      <CompanyFooter />
     </div>
   );
 }

@@ -109,7 +109,7 @@ describe('FE-04 · Lịch phát — tích hợp qua MSW (NT-02 + phân quyền +
     const ctx = buildResolveContext({
       tz: 'Asia/Ho_Chi_Minh',
       unitId: 'u-hcm',
-      device: { id: 'dev-hcm-1', unitId: 'u-hcm', name: 'HCM · Sảnh chính A' },
+      device: { id: 'dev-hcm-1', unitId: 'u-hcm', name: 'Toàn Trung · LED Indoor' },
       schedules: schedules.filter((s) => s.unitId === 'u-hcm').map(toRule),
       playlists: playlistRefs.filter((p) => p.unitId === 'u-hcm'),
       defaultContent: defaultContent['u-hcm'] ?? null,

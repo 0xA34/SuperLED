@@ -1,4 +1,6 @@
-# LED Center — Web Admin (SRS v1.2)
+# Toàn Trung — Web Admin (SRS v1.2)
+
+Thông tin công ty được cấu hình tại `src/shared/config/company.ts`, theo [website Toàn Trung](https://toantrung.com.vn/) và [trang liên hệ chính thức](https://toantrung.com.vn/lien-he-bao-gia-man-hinh-led/). Logo đã duyệt được dựng bằng SVG trực tiếp trong `src/shared/ui/CompanyLogo.tsx`, gồm bản đầy đủ và biểu tượng TT thu gọn; màu sáng/tối được cấu hình trong `src/shared/tokens/tokens.css`. Favicon SVG nằm tại `public/favicon.svg`. Dữ liệu thiết bị, lịch phát, nội dung và người dùng trong mock là dữ liệu minh họa theo sản phẩm, dự án của Toàn Trung; email đuôi `@toantrung.example` không phải địa chỉ liên hệ thật.
 
 GĐ1–4 đã được chủ dự án xác nhận hoàn thành; GĐ5 **đang hoàn thiện, chưa nghiệm thu**. Ứng dụng dùng React/TypeScript/Vite; backend Go, email và Android Player thật chưa có. MSW, CSDL và simulator là mô phỏng, không phải bằng chứng an toàn hay hiệu năng server thật.
 

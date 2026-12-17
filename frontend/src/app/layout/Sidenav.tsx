@@ -1,3 +1,4 @@
+import { CompanyBrand } from '@/shared/ui/CompanyBrand';
 import { MOCK_ENABLED } from '@/shared/config/mock';
 import { NavLink, useLocation } from 'react-router-dom';
 import type { NavItem } from '../navigation';
@@ -84,25 +85,10 @@ export function Sidenav({
       )}
     >
       <div className={cx('flex h-[var(--topbar-h)] shrink-0 items-center gap-2 border-b border-line px-3', isCollapsed && 'justify-center px-0')}>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent text-accent-ink" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-            <rect x="3" y="3" width="5" height="5" rx="1" />
-            <rect x="9.5" y="3" width="5" height="5" rx="1" opacity="0.8" />
-            <rect x="16" y="3" width="5" height="5" rx="1" opacity="0.55" />
-            <rect x="3" y="9.5" width="5" height="5" rx="1" opacity="0.8" />
-            <rect x="9.5" y="9.5" width="5" height="5" rx="1" />
-            <rect x="16" y="9.5" width="5" height="5" rx="1" opacity="0.8" />
-            <rect x="3" y="16" width="5" height="5" rx="1" opacity="0.55" />
-            <rect x="9.5" y="16" width="5" height="5" rx="1" opacity="0.8" />
-            <rect x="16" y="16" width="5" height="5" rx="1" />
-          </svg>
-        </span>
-        {!isCollapsed ? (
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-semibold tracking-tight text-ink">{t('app.name')}</span>
-            {MOCK_ENABLED && <span className="block text-2xs text-ink-3">{t('app.demoBadge')}</span>}
-          </span>
-        ) : null}
+        <div className="flex flex-col items-start gap-0.5">
+          <CompanyBrand compact={isCollapsed} />
+          {!isCollapsed && MOCK_ENABLED && <span className="text-2xs text-ink-3">{t('app.demoBadge')}</span>}
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">

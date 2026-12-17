@@ -2,7 +2,7 @@
 
 export const auth = {
   title: 'Đăng nhập',
-  subtitle: 'Hệ thống quản lý và điều khiển trình chiếu màn hình LED tập trung',
+  subtitle: 'Hệ thống quản lý màn hình LED tập trung Toàn Trung',
   username: 'Tài khoản',
   usernamePlaceholder: 'Nhập tên đăng nhập',
   password: 'Mật khẩu',
@@ -26,7 +26,7 @@ export const auth = {
     generic: 'Đăng nhập không thành công. Vui lòng thử lại.',
   },
   demoAccounts: 'Tài khoản demo',
-  demoNote: 'Mật khẩu cho cả 3 tài khoản: {{pw}}',
+  demoNote: 'Tài khoản minh họa Toàn Trung, mật khẩu chung: {{pw}}',
   lockedDemo: 'Tài khoản demo đang bị khóa',
   useAccount: 'Dùng tài khoản này',
   signingOut: 'Đang đăng xuất…',

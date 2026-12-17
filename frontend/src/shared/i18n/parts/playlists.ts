@@ -42,7 +42,7 @@ export const playlists = {
     title: 'Tạo playlist mới',
     unit: 'Đơn vị sở hữu',
     name: 'Tên playlist',
-    namePlaceholder: 'ví dụ: Chuẩn sảnh',
+    namePlaceholder: 'ví dụ: Giới thiệu Toàn Trung',
     description: 'Mô tả (tùy chọn)',
     submit: 'Tạo và biên tập',
     success: 'Đã tạo playlist',

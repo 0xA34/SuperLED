@@ -22,8 +22,8 @@ export function buildUnits(): Unit[] {
     {
       id: 'u-root',
       parentId: null,
-      name: 'Tổng công ty Hạ tầng Số',
-      code: 'TCT',
+      name: 'Công ty CP Điện tử Viễn thông Toàn Trung',
+      code: 'TOANTRUNG',
       timezone: 'Asia/Ho_Chi_Minh',
       features: { reports: false, contentExpiry: false, announcements: false, approvalWorkflow: false, downloadPolicy: false },
       createdAt: iso(-400 * DAY),
@@ -31,7 +31,7 @@ export function buildUnits(): Unit[] {
     {
       id: 'u-hn',
       parentId: 'u-root',
-      name: 'Cụm Hà Nội',
+      name: 'Dự án Hà Nội',
       code: 'HN',
       timezone: 'Asia/Ho_Chi_Minh',
       features: { reports: true, contentExpiry: false, announcements: true, approvalWorkflow: false, downloadPolicy: false },
@@ -40,8 +40,8 @@ export function buildUnits(): Unit[] {
     {
       id: 'u-hn-hk',
       parentId: 'u-hn',
-      name: 'Trung tâm Hội nghị Hà Nội',
-      code: 'HN-HK',
+      name: 'Dự án Fuji Mart Hà Nội',
+      code: 'FUJI-HN',
       timezone: 'Asia/Ho_Chi_Minh',
       features: { reports: false, contentExpiry: true, announcements: false, approvalWorkflow: false, downloadPolicy: false },
       createdAt: iso(-300 * DAY),
@@ -49,7 +49,7 @@ export function buildUnits(): Unit[] {
     {
       id: 'u-dn',
       parentId: 'u-root',
-      name: 'Cụm Miền Trung',
+      name: 'Dự án Miền Trung',
       code: 'MT',
       timezone: 'Asia/Ho_Chi_Minh',
       features: { reports: false, contentExpiry: false, announcements: false, approvalWorkflow: true, downloadPolicy: false },
@@ -58,8 +58,8 @@ export function buildUnits(): Unit[] {
     {
       id: 'u-dn-sb',
       parentId: 'u-dn',
-      name: 'Sân bay Đà Nẵng',
-      code: 'DN-SB',
+      name: 'Dự án LED outdoor Quy Nhơn',
+      code: 'QN-LED',
       timezone: 'Asia/Ho_Chi_Minh',
       features: { reports: true, contentExpiry: true, announcements: true, approvalWorkflow: false, downloadPolicy: false },
       createdAt: iso(-240 * DAY),
@@ -67,7 +67,7 @@ export function buildUnits(): Unit[] {
     {
       id: 'u-hcm',
       parentId: 'u-root',
-      name: 'Cụm TP. Hồ Chí Minh',
+      name: 'Văn phòng Toàn Trung',
       code: 'HCM',
       timezone: 'Asia/Ho_Chi_Minh',
       features: { reports: true, contentExpiry: true, announcements: true, approvalWorkflow: true, downloadPolicy: false },
@@ -76,8 +76,8 @@ export function buildUnits(): Unit[] {
     {
       id: 'u-hcm-q1',
       parentId: 'u-hcm',
-      name: 'Trung tâm Điều hành Quận 1',
-      code: 'HCM-Q1',
+      name: 'Showroom Toàn Trung',
+      code: 'TT-SHOWROOM',
       timezone: 'Asia/Ho_Chi_Minh',
       features: { reports: false, contentExpiry: false, announcements: true, approvalWorkflow: false, downloadPolicy: true },
       createdAt: iso(-180 * DAY),
@@ -85,8 +85,8 @@ export function buildUnits(): Unit[] {
     {
       id: 'u-hcm-q7',
       parentId: 'u-hcm',
-      name: 'Khu đô thị Phú Mỹ Hưng',
-      code: 'HCM-Q7',
+      name: 'Dự án Bình Vinh Sài Gòn',
+      code: 'BINHVINH',
       timezone: 'Asia/Ho_Chi_Minh',
       features: { reports: true, contentExpiry: true, announcements: true, approvalWorkflow: false, downloadPolicy: true },
       createdAt: iso(-150 * DAY),
@@ -99,7 +99,7 @@ export function buildUsers(): MockUser[] {
     {
       id: 'usr-super',
       username: 'superadmin',
-      fullName: 'Nguyễn Hoàng Nam',
+      fullName: 'Quản trị Toàn Trung (demo)',
       role: 'SUPER_ADMIN',
       unitId: 'u-root',
       isActive: true,
@@ -112,7 +112,7 @@ export function buildUsers(): MockUser[] {
     {
       id: 'usr-hcm-admin',
       username: 'hcm.admin',
-      fullName: 'Trần Thị Mai Anh',
+      fullName: 'Quản lý Toàn Trung (demo)',
       role: 'UNIT_ADMIN',
       unitId: 'u-hcm',
       isActive: true,
@@ -128,7 +128,7 @@ export function buildUsers(): MockUser[] {
     {
       id: 'usr-op-hcm',
       username: 'op.hcm',
-      fullName: 'Lê Văn Hùng',
+      fullName: 'Kỹ thuật Toàn Trung (demo)',
       role: 'OPERATOR',
       unitId: 'u-hcm',
       isActive: true,
@@ -141,7 +141,7 @@ export function buildUsers(): MockUser[] {
     {
       id: 'usr-hn-admin',
       username: 'hanoi.admin',
-      fullName: 'Phạm Quốc Bảo',
+      fullName: 'Quản lý dự án Hà Nội (demo)',
       role: 'UNIT_ADMIN',
       unitId: 'u-hn',
       isActive: true,
@@ -154,7 +154,7 @@ export function buildUsers(): MockUser[] {
     {
       id: 'usr-op-q1',
       username: 'op.q1',
-      fullName: 'Đỗ Thị Thu Hà',
+      fullName: 'Vận hành showroom (demo)',
       role: 'OPERATOR',
       unitId: 'u-hcm-q1',
       isActive: true,
@@ -167,7 +167,7 @@ export function buildUsers(): MockUser[] {
     {
       id: 'usr-locked',
       username: 'locked.user',
-      fullName: 'Vũ Minh Khôi',
+      fullName: 'Kỹ thuật dự án (demo)',
       role: 'UNIT_ADMIN',
       unitId: 'u-dn',
       isActive: false,
@@ -201,18 +201,18 @@ interface DeviceSeed {
 }
 
 const DEVICE_SEEDS: DeviceSeed[] = [
-  { id: 'dev-hcm-1', unitId: 'u-hcm', name: 'HCM · Sảnh chính A', hardwareId: 'BX-A1B2C3D4', ip: '10.20.1.11', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 6 * SEC, delivered: 7, received: 7, active: 7, freeGb: 41.2, totalGb: 64, current: { content: 'Quảng cáo tổng quan 2026.mp4', playlist: 'Chuẩn sảnh', source: 'schedule', version: 7 } },
-  { id: 'dev-hcm-2', unitId: 'u-hcm', name: 'HCM · Sảnh chính B', hardwareId: 'BX-E5F6A7B8', ip: '10.20.1.12', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 11 * SEC, delivered: 7, received: 7, active: 6, freeGb: 38.6, totalGb: 64, current: { content: 'Lịch sự kiện tuần.jpg', playlist: 'Chuẩn sảnh', source: 'schedule', version: 6 }, error: { code: 'DOWNLOAD_FAILED', message: 'Tải tệp media_0147.mp4 thất bại: mất kết nối giữa chừng. Đang phát phiên bản 6 đã lưu.', at: iso(-42 * MIN), version: 7 }, },
-  { id: 'dev-q1-1', unitId: 'u-hcm-q1', name: 'Q1 · Trục Nguyễn Huệ 01', hardwareId: 'BX-11AA22BB', ip: '10.31.4.21', sdk: 'Android 12 (SDK 31)', res: '3840×1080 (banner)', model: 'Rockchip RK3399', online: true, lastSeenMsAgo: 9 * SEC, delivered: 4, received: 4, active: 4, freeGb: 22.4, totalGb: 32, current: { content: 'Bản tin điều hành.jpg', playlist: 'Bản tin Q1', source: 'schedule', version: 4 } },
-  { id: 'dev-q1-2', unitId: 'u-hcm-q1', name: 'Q1 · Trục Nguyễn Huệ 02', hardwareId: 'BX-33CC44DD', ip: '10.31.4.22', sdk: 'Android 12 (SDK 31)', res: '1080×1920 (dọc)', model: 'Rockchip RK3399', online: false, lastSeenMsAgo: 3 * HOUR + 12 * MIN, delivered: 4, received: 3, active: 3, freeGb: 18.9, totalGb: 32, current: { content: 'Bản tin điều hành.jpg', playlist: 'Bản tin Q1', source: 'schedule', version: 3 } },
-  { id: 'dev-q7-1', unitId: 'u-hcm-q7', name: 'Q7 · Cổng chào Nam', hardwareId: 'BX-55EE66FF', ip: '10.44.9.31', sdk: 'Android 14 (SDK 34)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 4 * SEC, delivered: 2, received: 2, active: 2, freeGb: 51.0, totalGb: 64, current: { content: 'Chào mừng cư dân.png', playlist: 'Cổng chào', source: 'schedule', version: 2 } },
-  { id: 'dev-q7-2', unitId: 'u-hcm-q7', name: 'Q7 · Cổng chào Bắc', hardwareId: 'BX-77AA88BB', ip: '10.44.9.32', sdk: 'Android 14 (SDK 34)', res: '1920×1080', model: 'Rockchip RK3568', online: false, lastSeenMsAgo: 26 * HOUR, delivered: 2, received: 2, active: 1, freeGb: 49.5, totalGb: 64, current: { content: 'Chào mừng cư dân.png', playlist: 'Cổng chào', source: 'schedule', version: 1 }, error: { code: 'INSUFFICIENT_STORAGE', message: 'Không đủ dung lượng trống để tải phiên bản 2. Giữ phiên bản 1 đang hoạt động.', at: iso(-26 * HOUR), version: 2 } },
-  { id: 'dev-hn-1', unitId: 'u-hn', name: 'HN · Sảnh Trung tâm', hardwareId: 'BX-9A0B1C2D', ip: '10.10.2.41', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 8 * SEC, delivered: 5, received: 5, active: 5, freeGb: 44.3, totalGb: 64, current: { content: 'Thông điệp thương hiệu.mp4', playlist: 'Thương hiệu HN', source: 'schedule', version: 5 } },
-  { id: 'dev-hn-2', unitId: 'u-hn', name: 'HN · Tầng 2', hardwareId: 'BX-3E4F5A6B', ip: '10.10.2.42', sdk: 'Android 11 (SDK 30)', res: '1920×1080', model: 'Amagic A95X', online: false, lastSeenMsAgo: 2 * DAY, delivered: 3, received: 3, active: 3, freeGb: 12.1, totalGb: 32, current: { content: 'Thông điệp thương hiệu.mp4', playlist: 'Thương hiệu HN', source: 'schedule', version: 3 } },
-  { id: 'dev-hk-1', unitId: 'u-hn-hk', name: 'Hội nghị · Sảnh đón', hardwareId: 'BX-7C8D9E0F', ip: '10.12.6.51', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 13 * SEC, delivered: 1, received: 1, active: 1, freeGb: 57.4, totalGb: 64, current: { content: 'Chương trình hội nghị.jpg', playlist: 'Hội nghị', source: 'default', version: 1 } },
-  { id: 'dev-dn-1', unitId: 'u-dn-sb', name: 'ĐN · Nhà ga đi', hardwareId: 'BX-1F2E3D4C', ip: '10.55.3.61', sdk: 'Android 14 (SDK 34)', res: '3840×2160', model: 'Rockchip RK3588', online: true, lastSeenMsAgo: 5 * SEC, delivered: 6, received: 6, active: 6, freeGb: 82.5, totalGb: 128, current: { content: 'Chuyến bay & dịch vụ.mp4', playlist: 'Nhà ga', source: 'schedule', version: 6 } },
-  { id: 'dev-dn-2', unitId: 'u-dn-sb', name: 'ĐN · Băng chuyền hành lý', hardwareId: 'BX-5B6A7C8D', ip: '10.55.3.62', sdk: 'Android 12 (SDK 31)', res: '1920×1080', model: 'Rockchip RK3399', online: false, lastSeenMsAgo: 51 * MIN, delivered: 6, received: 5, active: 5, freeGb: 9.2, totalGb: 32, current: { content: 'Chuyến bay & dịch vụ.mp4', playlist: 'Nhà ga', source: 'schedule', version: 5 } },
-  { id: 'dev-dn-3', unitId: 'u-dn', name: 'MT · Màn hình trụ sở', hardwareId: 'BX-9E0F1A2B', ip: '10.50.1.71', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 10 * SEC, delivered: 0, received: 0, active: 0, freeGb: 63.0, totalGb: 64 },
+  { id: 'dev-hcm-1', unitId: 'u-hcm', name: 'Toàn Trung · LED Indoor', hardwareId: 'BX-A1B2C3D4', ip: '10.20.1.11', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 6 * SEC, delivered: 7, received: 7, active: 7, freeGb: 41.2, totalGb: 64, current: { content: 'Giới thiệu Toàn Trung.mp4', playlist: 'Giới thiệu Toàn Trung', source: 'schedule', version: 7 } },
+  { id: 'dev-hcm-2', unitId: 'u-hcm', name: 'Toàn Trung · LED GOB', hardwareId: 'BX-E5F6A7B8', ip: '10.20.1.12', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 11 * SEC, delivered: 7, received: 7, active: 6, freeGb: 38.6, totalGb: 64, current: { content: 'Giải pháp màn hình LED Toàn Trung.jpg', playlist: 'Giới thiệu Toàn Trung', source: 'schedule', version: 6 }, error: { code: 'DOWNLOAD_FAILED', message: 'Tải tệp media_0147.mp4 thất bại: mất kết nối giữa chừng. Đang phát phiên bản 6 đã lưu.', at: iso(-42 * MIN), version: 7 }, },
+  { id: 'dev-q1-1', unitId: 'u-hcm-q1', name: 'Showroom · Màn hình LED 01', hardwareId: 'BX-11AA22BB', ip: '10.31.4.21', sdk: 'Android 12 (SDK 31)', res: '3840×1080 (banner)', model: 'Rockchip RK3399', online: true, lastSeenMsAgo: 9 * SEC, delivered: 4, received: 4, active: 4, freeGb: 22.4, totalGb: 32, current: { content: 'Màn hình COB Toàn Trung.jpg', playlist: 'Sản phẩm showroom Toàn Trung', source: 'schedule', version: 4 } },
+  { id: 'dev-q1-2', unitId: 'u-hcm-q1', name: 'Showroom · Màn hình LED 02', hardwareId: 'BX-33CC44DD', ip: '10.31.4.22', sdk: 'Android 12 (SDK 31)', res: '1080×1920 (dọc)', model: 'Rockchip RK3399', online: false, lastSeenMsAgo: 3 * HOUR + 12 * MIN, delivered: 4, received: 3, active: 3, freeGb: 18.9, totalGb: 32, current: { content: 'Màn hình COB Toàn Trung.jpg', playlist: 'Sản phẩm showroom Toàn Trung', source: 'schedule', version: 3 } },
+  { id: 'dev-q7-1', unitId: 'u-hcm-q7', name: 'Bình Vinh · Màn hình LED 01', hardwareId: 'BX-55EE66FF', ip: '10.44.9.31', sdk: 'Android 14 (SDK 34)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 4 * SEC, delivered: 2, received: 2, active: 2, freeGb: 51.0, totalGb: 64, current: { content: 'Dự án LED GOB Bình Vinh Sài Gòn.png', playlist: 'Dự án Bình Vinh Sài Gòn', source: 'schedule', version: 2 } },
+  { id: 'dev-q7-2', unitId: 'u-hcm-q7', name: 'Bình Vinh · Màn hình LED 02', hardwareId: 'BX-77AA88BB', ip: '10.44.9.32', sdk: 'Android 14 (SDK 34)', res: '1920×1080', model: 'Rockchip RK3568', online: false, lastSeenMsAgo: 26 * HOUR, delivered: 2, received: 2, active: 1, freeGb: 49.5, totalGb: 64, current: { content: 'Dự án LED GOB Bình Vinh Sài Gòn.png', playlist: 'Dự án Bình Vinh Sài Gòn', source: 'schedule', version: 1 }, error: { code: 'INSUFFICIENT_STORAGE', message: 'Không đủ dung lượng trống để tải phiên bản 2. Giữ phiên bản 1 đang hoạt động.', at: iso(-26 * HOUR), version: 2 } },
+  { id: 'dev-hn-1', unitId: 'u-hn', name: 'LOTTE MART · LED cong 01', hardwareId: 'BX-9A0B1C2D', ip: '10.10.2.41', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 8 * SEC, delivered: 5, received: 5, active: 5, freeGb: 44.3, totalGb: 64, current: { content: 'Công nghệ LED GOB Toàn Trung.mp4', playlist: 'Dự án LOTTE MART Hà Nội', source: 'schedule', version: 5 } },
+  { id: 'dev-hn-2', unitId: 'u-hn', name: 'LOTTE MART · LED cong 02', hardwareId: 'BX-3E4F5A6B', ip: '10.10.2.42', sdk: 'Android 11 (SDK 30)', res: '1920×1080', model: 'Amagic A95X', online: false, lastSeenMsAgo: 2 * DAY, delivered: 3, received: 3, active: 3, freeGb: 12.1, totalGb: 32, current: { content: 'Công nghệ LED GOB Toàn Trung.mp4', playlist: 'Dự án LOTTE MART Hà Nội', source: 'schedule', version: 3 } },
+  { id: 'dev-hk-1', unitId: 'u-hn-hk', name: 'Fuji Mart · LED Rubik 5 mặt', hardwareId: 'BX-7C8D9E0F', ip: '10.12.6.51', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 13 * SEC, delivered: 1, received: 1, active: 1, freeGb: 57.4, totalGb: 64, current: { content: 'Khối LED Rubik Fuji Mart.jpg', playlist: 'LED Rubik Fuji Mart', source: 'default', version: 1 } },
+  { id: 'dev-dn-1', unitId: 'u-dn-sb', name: 'Quy Nhơn · LED outdoor 01', hardwareId: 'BX-1F2E3D4C', ip: '10.55.3.61', sdk: 'Android 14 (SDK 34)', res: '3840×2160', model: 'Rockchip RK3588', online: true, lastSeenMsAgo: 5 * SEC, delivered: 6, received: 6, active: 6, freeGb: 82.5, totalGb: 128, current: { content: 'Dự án LED outdoor Quy Nhơn.mp4', playlist: 'LED outdoor Quy Nhơn', source: 'schedule', version: 6 } },
+  { id: 'dev-dn-2', unitId: 'u-dn-sb', name: 'Quy Nhơn · LED outdoor 02', hardwareId: 'BX-5B6A7C8D', ip: '10.55.3.62', sdk: 'Android 12 (SDK 31)', res: '1920×1080', model: 'Rockchip RK3399', online: false, lastSeenMsAgo: 51 * MIN, delivered: 6, received: 5, active: 5, freeGb: 9.2, totalGb: 32, current: { content: 'Dự án LED outdoor Quy Nhơn.mp4', playlist: 'LED outdoor Quy Nhơn', source: 'schedule', version: 5 } },
+  { id: 'dev-dn-3', unitId: 'u-dn', name: 'Miền Trung · LED giới thiệu dự án', hardwareId: 'BX-9E0F1A2B', ip: '10.50.1.71', sdk: 'Android 13 (SDK 33)', res: '1920×1080', model: 'Rockchip RK3568', online: true, lastSeenMsAgo: 10 * SEC, delivered: 0, received: 0, active: 0, freeGb: 63.0, totalGb: 64 },
 ];
 
 export function buildDevices(): Device[] {
@@ -245,25 +245,25 @@ export function buildDevices(): Device[] {
 export function buildPairingSessions(): MockPairingSession[] {
   // Mã 6 số chỉ "hiển thị trên màn hình Box" — danh sách chờ trên web KHÔNG trả mã (SRS 2.1).
   const base: MockPairingSession[] = [
-    { id: 'pair-1', code: '482913', deviceName: 'HN · Sảnh phụ (Box mới)', hardwareId: 'BX-NEW0HN01', ipAddress: '10.10.7.88', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 58 * 1024 ** 3, createdAt: iso(-40 * SEC), expiresAt: iso(4 * MIN + 20 * SEC), usedAt: null, status: 'PENDING' },
-    { id: 'pair-2', code: '715204', deviceName: 'HCM · Sảnh B (Box thay thế)', hardwareId: 'BX-NEW0HCM2', ipAddress: '10.20.9.14', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 60 * 1024 ** 3, createdAt: iso(-2 * MIN), expiresAt: iso(3 * MIN), usedAt: null, status: 'PENDING' },
+    { id: 'pair-1', code: '482913', deviceName: 'LOTTE MART · LED cong bổ sung (Box mới)', hardwareId: 'BX-NEW0HN01', ipAddress: '10.10.7.88', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 58 * 1024 ** 3, createdAt: iso(-40 * SEC), expiresAt: iso(4 * MIN + 20 * SEC), usedAt: null, status: 'PENDING' },
+    { id: 'pair-2', code: '715204', deviceName: 'Toàn Trung · LED GOB (Box thay thế)', hardwareId: 'BX-NEW0HCM2', ipAddress: '10.20.9.14', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 60 * 1024 ** 3, createdAt: iso(-2 * MIN), expiresAt: iso(3 * MIN), usedAt: null, status: 'PENDING' },
     // NT-03: Box thứ hai TRÙNG TÊN với pair-2 — chỉ Box khớp mã mới được ghép.
-    { id: 'pair-2b', code: '604217', deviceName: 'HCM · Sảnh B (Box thay thế)', hardwareId: 'BX-NEW0HCM3', ipAddress: '10.20.9.16', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 59 * 1024 ** 3, createdAt: iso(-70 * SEC), expiresAt: iso(3 * MIN + 50 * SEC), usedAt: null, status: 'PENDING' },
-    { id: 'pair-3', code: '390118', deviceName: 'HCM · Sảnh chính A (Box mới)', hardwareId: 'BX-NEW0HCM1', ipAddress: '10.20.9.15', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 60 * 1024 ** 3, createdAt: iso(-90 * SEC), expiresAt: iso(3 * MIN + 30 * SEC), usedAt: null, status: 'PENDING' },
+    { id: 'pair-2b', code: '604217', deviceName: 'Toàn Trung · LED GOB (Box thay thế)', hardwareId: 'BX-NEW0HCM3', ipAddress: '10.20.9.16', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 59 * 1024 ** 3, createdAt: iso(-70 * SEC), expiresAt: iso(3 * MIN + 50 * SEC), usedAt: null, status: 'PENDING' },
+    { id: 'pair-3', code: '390118', deviceName: 'Toàn Trung · LED Indoor (Box mới)', hardwareId: 'BX-NEW0HCM1', ipAddress: '10.20.9.15', androidSdk: 'Android 13 (SDK 33)', screenResolution: '1920×1080', freeBytes: 60 * 1024 ** 3, createdAt: iso(-90 * SEC), expiresAt: iso(3 * MIN + 30 * SEC), usedAt: null, status: 'PENDING' },
     // Phiên mô phỏng lỗi cấp device_token ở lần xác nhận đầu → cho thử lại (2.1 Bước 3).
-    { id: 'pair-6', code: '246801', deviceName: 'Q7 · Cổng chào Đông (Box mới)', hardwareId: 'BX-NEW0Q705', ipAddress: '10.44.9.45', androidSdk: 'Android 14 (SDK 34)', screenResolution: '1920×1080', freeBytes: 55 * 1024 ** 3, createdAt: iso(-20 * SEC), expiresAt: iso(4 * MIN + 40 * SEC), usedAt: null, status: 'PENDING', simulateTokenFailOnce: true, tokenFailedCount: 0 },
-    { id: 'pair-4', code: '560377', deviceName: 'Q7 · Cổng chào Bắc (Box thay thế, mã cũ)', hardwareId: 'BX-OLD0Q702', ipAddress: '10.44.9.99', androidSdk: 'Android 14 (SDK 34)', screenResolution: '1920×1080', freeBytes: 47 * 1024 ** 3, createdAt: iso(-11 * MIN), expiresAt: iso(-6 * MIN), usedAt: null, status: 'EXPIRED' },
-    { id: 'pair-5', code: '901884', deviceName: 'Q1 · Trục Nguyễn Huệ 03 (đã ghép)', hardwareId: 'BX-USEDQ103', ipAddress: '10.31.4.25', androidSdk: 'Android 12 (SDK 31)', screenResolution: '1080×1920', freeBytes: 21 * 1024 ** 3, createdAt: iso(-25 * MIN), expiresAt: iso(-20 * MIN), usedAt: iso(-22 * MIN), status: 'USED' },
+    { id: 'pair-6', code: '246801', deviceName: 'Bình Vinh · Màn hình LED 03 (Box mới)', hardwareId: 'BX-NEW0Q705', ipAddress: '10.44.9.45', androidSdk: 'Android 14 (SDK 34)', screenResolution: '1920×1080', freeBytes: 55 * 1024 ** 3, createdAt: iso(-20 * SEC), expiresAt: iso(4 * MIN + 40 * SEC), usedAt: null, status: 'PENDING', simulateTokenFailOnce: true, tokenFailedCount: 0 },
+    { id: 'pair-4', code: '560377', deviceName: 'Bình Vinh · Màn hình LED 02 (Box thay thế, mã cũ)', hardwareId: 'BX-OLD0Q702', ipAddress: '10.44.9.99', androidSdk: 'Android 14 (SDK 34)', screenResolution: '1920×1080', freeBytes: 47 * 1024 ** 3, createdAt: iso(-11 * MIN), expiresAt: iso(-6 * MIN), usedAt: null, status: 'EXPIRED' },
+    { id: 'pair-5', code: '901884', deviceName: 'Showroom · Màn hình LED 03 (đã ghép)', hardwareId: 'BX-USEDQ103', ipAddress: '10.31.4.25', androidSdk: 'Android 12 (SDK 31)', screenResolution: '1080×1920', freeBytes: 21 * 1024 ** 3, createdAt: iso(-25 * MIN), expiresAt: iso(-20 * MIN), usedAt: iso(-22 * MIN), status: 'USED' },
   ];
   return base;
 }
 
 export function buildAuditLog(): AuditEntry[] {
   return [
-    { id: 'aud-1', at: iso(-1 * HOUR), actorType: 'USER', actorId: 'usr-super', actorName: 'Nguyễn Hoàng Nam', unitId: 'u-root', action: 'AUTH_LOGIN', targetType: 'USER', targetId: 'usr-super', targetName: 'superadmin', result: 'SUCCESS', detail: 'Đăng nhập từ 113.161.x.x' },
-    { id: 'aud-2', at: iso(-3 * HOUR), actorType: 'USER', actorId: 'usr-hcm-admin', actorName: 'Trần Thị Mai Anh', unitId: 'u-hcm', action: 'RELEASE_DRAFT_SAVED', targetType: 'RELEASE', targetId: 'rel-7', targetName: 'Bản phát hành #7', result: 'SUCCESS' },
-    { id: 'aud-3', at: iso(-26 * HOUR), actorType: 'DEVICE', actorId: 'dev-q7-2', actorName: 'Q7 · Cổng chào Bắc', unitId: 'u-hcm-q7', action: 'DEVICE_SYNC_FAILED', targetType: 'RELEASE', targetId: 'rel-6', targetName: 'Bản phát hành #6', result: 'FAILURE', detail: 'Không đủ dung lượng trống' },
-    { id: 'aud-4', at: iso(-2 * DAY), actorType: 'USER', actorId: 'usr-op-hcm', actorName: 'Lê Văn Hùng', unitId: 'u-hcm', action: 'MEDIA_UPLOAD', targetType: 'MEDIA', targetId: 'med-1', targetName: 'Quảng cáo tổng quan 2026.mp4', result: 'SUCCESS' },
+    { id: 'aud-1', at: iso(-1 * HOUR), actorType: 'USER', actorId: 'usr-super', actorName: 'Quản trị Toàn Trung (demo)', unitId: 'u-root', action: 'AUTH_LOGIN', targetType: 'USER', targetId: 'usr-super', targetName: 'superadmin', result: 'SUCCESS', detail: 'Đăng nhập từ 113.161.x.x' },
+    { id: 'aud-2', at: iso(-3 * HOUR), actorType: 'USER', actorId: 'usr-hcm-admin', actorName: 'Quản lý Toàn Trung (demo)', unitId: 'u-hcm', action: 'RELEASE_DRAFT_SAVED', targetType: 'RELEASE', targetId: 'rel-7', targetName: 'Bản phát hành #7', result: 'SUCCESS' },
+    { id: 'aud-3', at: iso(-26 * HOUR), actorType: 'DEVICE', actorId: 'dev-q7-2', actorName: 'Bình Vinh · Màn hình LED 02', unitId: 'u-hcm-q7', action: 'DEVICE_SYNC_FAILED', targetType: 'RELEASE', targetId: 'rel-6', targetName: 'Bản phát hành #6', result: 'FAILURE', detail: 'Không đủ dung lượng trống' },
+    { id: 'aud-4', at: iso(-2 * DAY), actorType: 'USER', actorId: 'usr-op-hcm', actorName: 'Kỹ thuật Toàn Trung (demo)', unitId: 'u-hcm', action: 'MEDIA_UPLOAD', targetType: 'MEDIA', targetId: 'med-1', targetName: 'Giới thiệu Toàn Trung.mp4', result: 'SUCCESS' },
   ];
 }
 
@@ -289,7 +289,7 @@ export function buildDb(): MockDbShape {
   const releaseSeed = buildReleaseSeed({ units, schedules, playlists, media, contentDefaults, devices });
   return {
     units,
-    users: buildUsers().map((u) => ({ ...u, email: `${u.username}@demo.local` })),
+    users: buildUsers().map((u) => ({ ...u, email: `${u.username}@toantrung.example` })),
     devices,
     pairingSessions: buildPairingSessions(),
     auditLog: buildAuditLog(),

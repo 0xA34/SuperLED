@@ -12,11 +12,11 @@ import { IconTerminal } from '@/shared/ui/icons/extra';
 import { cn } from '@/shared/lib/cn';
 
 const DEMO_ACCOUNTS = [
-  { username: 'superadmin', label: 'Super Admin', desc: 'Nguyễn Hoàng Nam · toàn hệ thống' },
-  { username: 'hcm.admin', label: 'Unit Admin', desc: 'Trần Thị Mai Anh · Cụm TP.HCM' },
-  { username: 'op.hcm', label: 'Operator', desc: 'Lê Văn Hùng · Cụm TP.HCM (2 Box được giao)' },
-  { username: 'hanoi.admin', label: 'Unit Admin (HN)', desc: 'Phạm Quốc Bảo · Cụm Hà Nội' },
-  { username: 'op.q1', label: 'Operator (Q1)', desc: 'Đỗ Thị Thu Hà · Quận 1 · toàn phạm vi' },
+  { username: 'superadmin', label: 'Super Admin', desc: 'Quản trị Toàn Trung (demo) · toàn hệ thống' },
+  { username: 'hcm.admin', label: 'Unit Admin', desc: 'Quản lý Toàn Trung (demo) · Văn phòng Toàn Trung' },
+  { username: 'op.hcm', label: 'Operator', desc: 'Kỹ thuật Toàn Trung (demo) · Văn phòng Toàn Trung (2 Box được giao)' },
+  { username: 'hanoi.admin', label: 'Unit Admin (HN)', desc: 'Quản lý dự án Hà Nội (demo) · Dự án Hà Nội' },
+  { username: 'op.q1', label: 'Operator (showroom)', desc: 'Vận hành showroom (demo) · Showroom Toàn Trung · toàn phạm vi' },
 ] as const;
 
 /**

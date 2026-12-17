@@ -62,9 +62,9 @@ describe('NT-03 · Ghép thiết bị — tích hợp qua MSW', () => {
 
   it('hai Box trùng tên: ghép Box A bằng mã → chỉ A được liên kết đúng đơn vị, B vẫn chờ', async () => {
     const token = await login('hcm.admin');
-    // pair-2 (mã 715204) và pair-2b (mã 604217) cùng tên "HCM · Sảnh B (Box thay thế)"
+    // pair-2 (mã 715204) và pair-2b (mã 604217) cùng tên "Toàn Trung · LED GOB (Box thay thế)"
     const before = await call('GET', '/pairing/pending', token);
-    const sameName = (before.body.items as { id: string; deviceName: string }[]).filter((p) => p.deviceName === 'HCM · Sảnh B (Box thay thế)');
+    const sameName = (before.body.items as { id: string; deviceName: string }[]).filter((p) => p.deviceName === 'Toàn Trung · LED GOB (Box thay thế)');
     expect(sameName.map((p) => p.id).sort()).toEqual(['pair-2', 'pair-2b']);
 
     const lookup = await call('POST', '/pairing/lookup', token, { code: '604217' });
@@ -102,7 +102,7 @@ describe('NT-03 · Ghép thiết bị — tích hợp qua MSW', () => {
 
   it('mã đã được xác nhận rồi: xác nhận lại lần hai → 409, vẫn chỉ một liên kết', async () => {
     const token = await login('hcm.admin');
-    // pair-1 (Box "HN · Sảnh phụ"): hcm.admin ghép vào u-hcm (trong phạm vi ghi) lần đầu thành công,
+    // pair-1 (Box "LOTTE MART · LED cong bổ sung"): hcm.admin ghép vào u-hcm (trong phạm vi ghi) lần đầu thành công,
     // lần thứ hai trên cùng phiên → 409 PAIR_ALREADY_CONFIRMED, không tạo thêm thiết bị.
     const first = await call('POST', '/pairing/confirm', token, { sessionId: 'pair-1', unitId: 'u-hcm' });
     expect(first.status).toBe(200);
