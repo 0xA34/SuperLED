@@ -8,7 +8,7 @@
     <dimen name="radius_control">12dp</dimen>
     <dimen name="radius_panel">20dp</dimen>
     <dimen name="icon_status">48dp</dimen>
-    <dimen name="brand_size">96dp</dimen>
+    <dimen name="brand_size">128dp</dimen>
     <dimen name="button_height">112dp</dimen>
     <dimen name="button_width">240dp</dimen>
     <dimen name="form_max">1280dp</dimen>

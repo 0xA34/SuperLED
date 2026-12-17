@@ -1,48 +1,20 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="@dimen/brand_size"
     android:height="@dimen/brand_size"
-    android:viewportWidth="32"
-    android:viewportHeight="32">
-
-    <group android:translateX="0" android:translateY="0" android:scaleX="1" android:scaleY="1">
+    android:viewportWidth="52"
+    android:viewportHeight="52">
+    <group android:translateY="4.5">
+        <path
+            android:pathData="M6,2H46A4,4 0,0 1,50 6V30A4,4 0,0 1,46 34H6A4,4 0,0 1,2 30V6A4,4 0,0 1,6 2Z"
+            android:strokeWidth="4"
+            android:strokeColor="@color/text_primary" />
         <path
             android:fillColor="@color/brand_primary"
-            android:pathData="M5,0H27Q32,0 32,5V27Q32,32 27,32H5Q0,32 0,27V5Q0,0 5,0Z" />
+            android:pathData="M21,10V26L34,18Z" />
         <path
-            android:fillColor="@color/on_primary"
-            android:fillAlpha="1"
-            android:pathData="M6,5h4q1,0 1,1v4q0,1 -1,1h-4q-1,0 -1,-1v-4q0,-1 1,-1Z" />
-        <path
-            android:fillColor="@color/on_primary"
-            android:fillAlpha="0.8"
-            android:pathData="M14,5h4q1,0 1,1v4q0,1 -1,1h-4q-1,0 -1,-1v-4q0,-1 1,-1Z" />
-        <path
-            android:fillColor="@color/on_primary"
-            android:fillAlpha="0.55"
-            android:pathData="M22,5h4q1,0 1,1v4q0,1 -1,1h-4q-1,0 -1,-1v-4q0,-1 1,-1Z" />
-        <path
-            android:fillColor="@color/on_primary"
-            android:fillAlpha="0.8"
-            android:pathData="M6,13h4q1,0 1,1v4q0,1 -1,1h-4q-1,0 -1,-1v-4q0,-1 1,-1Z" />
-        <path
-            android:fillColor="@color/on_primary"
-            android:fillAlpha="1"
-            android:pathData="M14,13h4q1,0 1,1v4q0,1 -1,1h-4q-1,0 -1,-1v-4q0,-1 1,-1Z" />
-        <path
-            android:fillColor="@color/on_primary"
-            android:fillAlpha="0.8"
-            android:pathData="M22,13h4q1,0 1,1v4q0,1 -1,1h-4q-1,0 -1,-1v-4q0,-1 1,-1Z" />
-        <path
-            android:fillColor="@color/on_primary"
-            android:fillAlpha="0.55"
-            android:pathData="M6,21h4q1,0 1,1v4q0,1 -1,1h-4q-1,0 -1,-1v-4q0,-1 1,-1Z" />
-        <path
-            android:fillColor="@color/on_primary"
-            android:fillAlpha="0.8"
-            android:pathData="M14,21h4q1,0 1,1v4q0,1 -1,1h-4q-1,0 -1,-1v-4q0,-1 1,-1Z" />
-        <path
-            android:fillColor="@color/on_primary"
-            android:fillAlpha="1"
-            android:pathData="M22,21h4q1,0 1,1v4q0,1 -1,1h-4q-1,0 -1,-1v-4q0,-1 1,-1Z" />
+            android:pathData="M26,34V40M18,41H34"
+            android:strokeWidth="4"
+            android:strokeColor="@color/text_primary"
+            android:strokeLineCap="round" />
     </group>
 </vector>
