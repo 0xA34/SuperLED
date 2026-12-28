@@ -13,21 +13,29 @@ Phát triển riêng giao diện: trong `frontend`, chạy `npm ci` và `npm run
 | Giao diện | Go backend | Chuyển đổi |
 |---|---|---|
 | Đăng nhập, CAPTCHA, phiên, đăng xuất | `/api/captcha`, `/api/login`, `/api/me`, `/api/refresh`, `/api/logout` | CAPTCHA PNG bắt buộc; `access/refresh` thành session frontend; refresh qua bearer token; `super/admin/operator` thành vai trò frontend |
-| Đơn vị, tài khoản | `/api/units`, `/api/users`, `/api/config` | Tổng hợp theo từng đơn vị trong phạm vi được server cho phép; tạo/sửa dùng POST; timezone qua config |
+| Đơn vị, tài khoản | `/api/units`, `/api/users`, `/api/config` | Tổng hợp theo phạm vi; tạo/sửa qua POST; giữ đúng đơn vị cha của đơn vị gốc; mã đơn vị mới dùng làm ID và kiểm tra trùng; sửa tên đăng nhập, đổi mật khẩu, vai trò, khóa/mở, cấp đơn vị con cụ thể và Box; đổi tài khoản đang dùng yêu cầu đăng nhập lại |
 | Thiết bị, chi tiết, thu hồi | `/api/devices`, `/api/devices/{id}/revoke` | Chi tiết đọc từ danh sách; trạng thái lấy từ heartbeat thật; poll định kỳ |
 | Ghép Box | `/api/pair/pending`, `/api/pair/inspect`, `/api/pair/claim` | Hiện số lượng chờ; tra mã rồi xác nhận cho đơn vị; inspect bổ sung thời điểm hết hạn thật, giữ các trường metadata cũ |
-| Media, thumbnail, hạn dùng, xóa | `/api/media`, `/api/media/{id}`, `/api/media/{id}/thumb` | Upload từng tệp dạng binary; PUT sửa hạn hoặc archive; thumbnail lấy bằng bearer rồi tạo blob URL; lọc/phân trang ở client trên dữ liệu được phép đọc |
-| Playlist, lịch phát | `/api/plans`, `/api/plans/save` | Chuyển `Lists/Slots`; giữ nguyên phần còn lại của kế hoạch; gửi `Rev` hiện tại và không tự ghi đè khi gặp 409 |
+| Media, xem trước, thẻ, hạn dùng, xóa | `/api/media`, `/api/media/{id}`, `/api/media/{id}/thumb`, `/api/media/{id}/play` | Upload binary; phân biệt chờ tải/đang gửi/đang xử lý; lỗi lưu thẻ sau upload có thể thử lại mà không tải trùng tệp; PUT sửa thẻ/hạn/archive giữ nguyên các trường khác; thumbnail và bản xem dùng bearer, bản xem chỉ tải khi bấm và có thể hủy; lọc, sắp xếp, phân trang trên dữ liệu được phép đọc |
+| Playlist, lịch phát | `/api/plans`, `/api/plans/save` | Chuyển `Lists/Slots`; tạo playlist có ít nhất một media READY cùng đơn vị; giữ nguyên thứ tự và phần còn lại của kế hoạch; giữ revision đã mở khi sửa, chặn ghi đè bản nháp cũ; chặn xóa playlist còn lịch tham chiếu; làm mới cache playlist/lịch/mặc định/phát hành sau thay đổi |
 | Nội dung mặc định và xem trước | `/api/plans`, `/api/plans/save`, `/api/preview` | Trang thật chọn trực tiếp một media mặc định; xem kết quả lịch đã phát hành theo Box và thời điểm, chuyển giờ đơn vị sang ISO |
 | Duyệt, trả lại, phát hành, phiên bản Box | `/api/plans/approve`, `/api/plans/reject`, `/api/plans/publish`, `/api/preflight`, `/api/devices` | Trang API thật hiển thị revision/publication và phiên bản đã giao/nhận/phát; xác nhận giữ revision tại lúc mở hộp thoại |
 | Cấu hình màn hình | `/api/config` | Khung/vùng ảnh, fit, bitrate, timezone, yêu cầu duyệt; áp dụng toàn đơn vị |
 | Chính sách tải | `/api/config` | Khung tải hằng ngày, Kbps từng Box và toàn điểm; 0 là không giới hạn |
 | Sự cố và email | `/api/incidents`, `/api/config` | Danh sách thật; một email nhận và thời gian chờ tính bằng giây |
-| Thông báo tức thời | `/api/notices` | Một notice/một thiết bị; gửi nhiều thiết bị tạo nhiều notice độc lập; hủy theo từng notice |
+| Thông báo tức thời | `/api/notices` | Một notice/một thiết bị; loại Box trùng; nếu gửi thành công một phần, hiển thị số Box đã gửi và chỉ giữ các Box còn lại cho lần thử tiếp; hủy từng notice |
 | Báo cáo lượt phát, CSV | `/api/events` | Epoch ms thành ISO; thời lượng ms thành giây; frontend giữ bộ lọc, phân trang và xuất CSV |
 | Nhật ký | `/api/audit` | Chuyển schema, lọc/phân trang trên tối đa 250 dòng mỗi đơn vị do backend cung cấp |
 
+Dashboard đọc lịch và playlist từ kế hoạch đã phát hành (`live`) thay vì bản nháp. Nội dung thực phát vẫn lấy từ heartbeat của Box; nội dung mặc định một tệp được chuyển sang dạng mà engine frontend đọc được. Bộ đếm Box chờ ở dashboard, trang ghép và thanh điều hướng đều dùng số lượng backend trả về.
+
+Trang cấu hình API thật kiểm tra khung/vùng ảnh, số chẵn, bitrate, timezone, băng thông, email và khung tải theo các ràng buộc sẵn có trong `Config.valid()`. Chỉ các trường người dùng sửa được ghép vào cấu hình mới nhất trước khi lưu. Dữ liệu đang nhập không bị xóa khi query nền tải lại.
+
+Không thay đổi endpoint hay nới điều kiện xác thực/duyệt của server. Các bài kiểm thử adapter dùng phản hồi và ràng buộc của Go API; chúng không thay thế kiểm thử với PostgreSQL, FFmpeg và Box thật trên môi trường triển khai.
+
 ## Những phần chưa có backend
+
+Tương thích backend phát hành cũ: `/api/pair/inspect` có thể chỉ trả metadata Box mà không có `Expires`. Frontend vẫn cho đối chiếu, không tự suy đoán thời điểm hết hạn; backend kiểm tra lại thời hạn và trạng thái một lần nữa ở `/api/pair/claim`. Nếu có `Expires`, giao diện vẫn đếm ngược và chặn mã đã hết hạn.
 
 Giữ mã nguồn, API và test của các chức năng frontend chưa có backend; không thêm backend giả hoặc trả kết quả thành công giả. Bộ demo đầy đủ vẫn có khi bật mock. Các trang cấu hình/phát hành API thật chỉ cung cấp thao tác mà Go hỗ trợ; trang demo gốc được giữ riêng.
 

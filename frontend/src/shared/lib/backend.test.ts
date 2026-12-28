@@ -95,6 +95,13 @@ describe('Go backend adapter', () => {
     expect(spy).toHaveBeenCalledWith('/pair/claim?unit=main', expect.objectContaining({ body: { Code: '012345' } }));
   });
 
+  it('accepts legacy pairing metadata without inventing an expiry time', async () => {
+    const { request } = fixture({ '/pair/inspect': { Name: 'Box cũ', SDK: '28', IP: '192.168.1.10', Hardware: 'box-old', Size: '1920x1080' } });
+    const lookup = lookupResponseSchema.parse((await backendRequest('/pairing/lookup', { method: 'POST', body: { code: '012345' } }, request))?.data);
+    expect(lookup.session.deviceName).toBe('Box cũ');
+    expect(lookup.session.expiresAt).toBe('');
+  });
+
   it('converts Go play-event milliseconds and result codes', async () => {
     const { request } = fixture();
     const fetch = vi.fn(async (path: string, options?: RequestOptions) => path.startsWith('/events?') ? [{ event_id: 'play1', device_id: 'box1', media: 'media-1', campaign: '', version: 2, started: 1798419600000, played: 12500, outcome: 'complete', synced: '2026-12-28T08:01:00+07:00' }] : request(path, options)) as BackendRequest;

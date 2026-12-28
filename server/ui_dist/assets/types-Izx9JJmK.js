@@ -1,1 +1,0 @@
-import{Z as a,_ as e,as as s,a1 as n,$ as t}from"./index-DupXD5-L.js";const c=a({id:e(),username:e(),email:e().email().optional(),fullName:e(),role:t(["SUPER_ADMIN","UNIT_ADMIN","OPERATOR"]),unitId:e(),isActive:s(),scopeGrants:n(a({unitId:e(),includeDescendants:s()})),assignedDeviceIds:n(e()),fullUnitAccess:s(),createdAt:e()}),o=a({users:n(c)});export{o as a,c as u};

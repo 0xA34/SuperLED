@@ -9,6 +9,8 @@ import {
 import { toast } from '@/shared/ui/toast-store';
 import { t } from '@/shared/i18n';
 import type { PlaylistInput } from './types';
+import { invalidateBackendPlans } from '@/shared/lib/plan-queries';
+import { ApiError } from '@/shared/lib/api';
 
 export function usePlaylistsQuery() {
   return useQuery({
@@ -34,9 +36,10 @@ export function useCreatePlaylistMutation() {
     mutationFn: (input: PlaylistInput) => createPlaylist(input),
     onSuccess: () => {
       toast.ok(t('playlists.create.success'));
+      invalidateBackendPlans(qc);
       void qc.invalidateQueries({ queryKey: ['playlists'] });
     },
-    onError: (err: Error) => toast.error(t('playlists.create.failedTitle'), err.message),
+    onError: (err: Error) => { toast.error(t('playlists.create.failedTitle'), err.message); if (err instanceof ApiError && err.status === 409) invalidateBackendPlans(qc); },
   });
 }
 
@@ -46,6 +49,7 @@ export function useUpdatePlaylistMutation() {
     mutationFn: ({ playlistId, input }: { playlistId: string; input: PlaylistInput }) => updatePlaylist(playlistId, input),
     onSuccess: (pl) => {
       toast.ok(t('playlists.editor.saved'));
+      invalidateBackendPlans(qc);
       qc.setQueryData(['playlists', 'detail', pl.id], (prev: unknown) => {
         if (prev && typeof prev === 'object') return { ...(prev as Record<string, unknown>), playlist: pl };
         return prev;
@@ -53,7 +57,7 @@ export function useUpdatePlaylistMutation() {
       void qc.invalidateQueries({ queryKey: ['playlists'] });
       void qc.invalidateQueries({ queryKey: ['releases'] });
     },
-    onError: (err: Error) => toast.error(t('playlists.editor.saveFailed'), err.message),
+    onError: (err: Error) => { toast.error(t('playlists.editor.saveFailed'), err.message); if (err instanceof ApiError && err.status === 409) invalidateBackendPlans(qc); },
   });
 }
 
@@ -63,6 +67,7 @@ export function useDeletePlaylistMutation() {
     mutationFn: (playlistId: string) => deletePlaylist(playlistId),
     onSuccess: () => {
       toast.ok(t('playlists.delete.success'));
+      invalidateBackendPlans(qc);
       void qc.invalidateQueries({ queryKey: ['playlists'] });
       void qc.invalidateQueries({ queryKey: ['releases'] });
     },

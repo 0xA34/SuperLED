@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ZodError } from 'zod';
 import { OtpInput } from '@/shared/ui/OtpInput';
 import { Button } from '@/shared/ui/Button';
 import { Banner, SkeletonText } from '@/shared/ui/States';
@@ -30,6 +31,16 @@ function errorKeyFor(code: string): string {
   return map[code as PairingErrorCode] ?? 'pairing.errors.generic';
 }
 
+function errorMessageFor(error: unknown): string {
+  if (error instanceof ApiError) {
+    const messageKey = errorKeyFor(error.code);
+    return messageKey === 'pairing.errors.generic' ? error.message : t(messageKey);
+  }
+  if (error instanceof ZodError) return t('pairing.errors.invalidResponse');
+  if (error instanceof TypeError) return t('pairing.errors.network');
+  return t('pairing.errors.generic');
+}
+
 /**
  * Luồng ghép 3 bước (mục 2.1): nhập mã OTP → đối chiếu thông số → chọn đơn vị → xác nhận.
  * Xử lý đủ: mã sai, hết hạn, đã dùng, trùng tên Box, 409 khi hai lần duyệt đồng thời, lỗi cấp token.
@@ -57,8 +68,10 @@ export function PairingWizard({ onPaired }: { onPaired: () => void }) {
     return () => clearInterval(timer);
   }, [step]);
 
-  const remainingMs = session ? Date.parse(session.expiresAt) - now : 0;
-  const remainingText = remainingMs <= 0 ? t('pairing.verify.expiresInExpired') : t('pairing.verify.expiresIn', { time: `${Math.floor(remainingMs / 60000)}:${String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, '0')}` });
+  const expiresAt = session ? Date.parse(session.expiresAt) : NaN;
+  const remainingMs = Number.isFinite(expiresAt) ? expiresAt - now : null;
+  const expired = remainingMs !== null && remainingMs <= 0;
+  const remainingText = remainingMs === null ? t('pairing.verify.expiresOnServer') : expired ? t('pairing.verify.expiresInExpired') : t('pairing.verify.expiresIn', { time: `${Math.floor(remainingMs / 60000)}:${String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, '0')}` });
 
   const submitCode = (): void => {
     if (!isOtpComplete(code)) {
@@ -70,6 +83,7 @@ export function PairingWizard({ onPaired }: { onPaired: () => void }) {
     setErrorCode(null);
     lookupMut.mutate(code, {
       onSuccess: (s) => {
+        setNow(Date.now());
         setSession(s);
         setStep('verify');
         setUnitId('');
@@ -77,7 +91,7 @@ export function PairingWizard({ onPaired }: { onPaired: () => void }) {
       onError: (err) => {
         const code2 = err instanceof ApiError ? err.code : 'UNKNOWN';
         setErrorCode(code2);
-        setErrorMsg(t(errorKeyFor(code2) as 'pairing.errors.generic'));
+        setErrorMsg(errorMessageFor(err));
       },
     });
   };
@@ -101,7 +115,7 @@ export function PairingWizard({ onPaired }: { onPaired: () => void }) {
         onError: (err) => {
           const code2 = err instanceof ApiError ? err.code : 'UNKNOWN';
           setErrorCode(code2);
-          setErrorMsg(t(errorKeyFor(code2) as 'pairing.errors.generic'));
+          setErrorMsg(errorMessageFor(err));
           if (code2 === 'PAIR_ALREADY_CONFIRMED' || code2 === 'PAIR_CODE_EXPIRED' || code2 === 'PAIR_SESSION_REVOKED' || code2 === 'PAIR_CODE_USED') {
             // Mã không còn dùng được → quay lại bước nhập mã
             setStep('code');
@@ -185,12 +199,12 @@ export function PairingWizard({ onPaired }: { onPaired: () => void }) {
 
       {/* Bước 2: đối chiếu */}
       {step === 'verify' && session ? (
-        <div className="rounded-md border border-info-line bg-info-bg/40 p-4">
+        <div className="min-w-0 rounded-md border border-info-line bg-info-bg/40 p-4">
           <p className="label-caps">{t('pairing.stepVerify')}</p>
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
-            <div className="col-span-2 sm:col-span-3">
+            <div className="col-span-2 min-w-0 sm:col-span-3">
               <dt className="text-2xs text-ink-3">{t('pairing.verify.deviceName')}</dt>
-              <dd className="text-md font-semibold text-ink">{session.deviceName}</dd>
+              <dd className="break-words text-md font-semibold text-ink">{session.deviceName}</dd>
             </div>
             <div>
               <dt className="text-2xs text-ink-3">{t('pairing.verify.ip')}</dt>
@@ -212,23 +226,26 @@ export function PairingWizard({ onPaired }: { onPaired: () => void }) {
               <dt className="text-2xs text-ink-3">{t('pairing.verify.requestedAt')}</dt>
               <dd className="text-ink tnum">{session.createdAt ? formatDateTime(session.createdAt, scope.timezone) : '—'}</dd>
             </div>
-            <div>
-              <dt className="text-2xs text-ink-3">{t('pairing.verify.requestedAt')}</dt>
-              <dd>
-                <StatusBadge tone={remainingMs <= 0 ? 'danger' : remainingMs < 60_000 ? 'warn' : 'info'} size="sm">
+            <div className="col-span-2 min-w-0 sm:col-span-3">
+              <dt className="text-2xs text-ink-3">{t('pairing.verify.expiryLabel')}</dt>
+              <dd className="mt-1">
+                {remainingMs === null ? <p className="flex items-start gap-1.5 text-xs leading-relaxed text-info-fg">
+                  <IconInfo width={14} height={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{remainingText}</span>
+                </p> : <StatusBadge tone={expired ? 'danger' : remainingMs < 60_000 ? 'warn' : 'info'} size="sm">
                   {remainingText}
-                </StatusBadge>
+                </StatusBadge>}
               </dd>
             </div>
           </dl>
-          <Banner tone="warn" icon={<IconInfo width={15} height={15} />}>
+          <div className="mt-3"><Banner tone="warn" icon={<IconInfo width={15} height={15} />}>
             {t('pairing.verify.sameNameWarning')}
-          </Banner>
+          </Banner></div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="ghost" onClick={reset}>
               {t('pairing.verify.recheck')}
             </Button>
-            <Button size="sm" variant="primary" disabled={remainingMs <= 0} onClick={() => setStep('unit')}>
+            <Button size="sm" variant="primary" disabled={expired} onClick={() => setStep('unit')}>
               {t('pairing.verify.continue')}
             </Button>
           </div>

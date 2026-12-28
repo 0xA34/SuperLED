@@ -25,6 +25,7 @@ import { IconPlus } from '@/shared/ui/icons/actions';
 import { IconArrowRight } from '@/shared/ui/icons/extra';
 import { IconListMusic } from '@/shared/ui/icons/nav';
 import type { MediaDto } from '@/features/media/types';
+import { MOCK_ENABLED } from '@/shared/config/mock';
 
 /**
  * BE-09 — Trình biên tập playlist: kéo-thả (bàn phím được), thêm/gỡ media, thời lượng ảnh.
@@ -50,19 +51,23 @@ export default function PlaylistEditorPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [items, setItems] = useState<EditorItem[]>([]);
+  const [revision, setRevision] = useState<number | undefined>();
 
-  const loadKey = playlist ? `${playlist.id}:${playlist.updatedAt}` : null;
+  const loadKey = playlist ? `${playlist.id}:${MOCK_ENABLED ? playlist.updatedAt : ''}` : null;
   if (playlist && editorKey !== loadKey) {
     setEditorKey(loadKey);
     setName(playlist.name);
     setDescription(playlist.description ?? '');
     setItems(toEditorItems(playlist));
+    setRevision(playlist.revision);
   }
 
   const existingIds = useMemo(() => new Set(items.map((it) => it.mediaId)), [items]);
   const errors = useMemo(() => validateEditorItems(items, mediaById), [items, mediaById]);
   const hasErrors = Object.keys(errors).length > 0;
   const dirty = playlist ? editorDirty(name, description, items, playlist) : false;
+  const stale = !MOCK_ENABLED && revision !== undefined && playlist?.revision !== revision;
+  const invalidContent = !name.trim() || (!MOCK_ENABLED && items.length === 0);
   const totalSeconds = useMemo(
     () => items.reduce((sum, it) => sum + itemDurationSec(it, mediaById.get(it.mediaId)), 0),
     [items, mediaById],
@@ -70,10 +75,11 @@ export default function PlaylistEditorPage() {
   const missingMedia = items.filter((it) => !mediaById.has(it.mediaId)).map((it) => it.mediaId);
 
   const onSave = (): void => {
-    if (!playlist || hasErrors) return;
+    if (!playlist || hasErrors || invalidContent) return;
     updateMut.mutate({
       playlistId: playlist.id,
       input: {
+        ...(revision !== undefined ? { revision } : {}),
         name: name.trim(),
         description: description.trim() || null,
         items: reindexItems(items).map((it) => ({
@@ -81,7 +87,9 @@ export default function PlaylistEditorPage() {
           imageDurationSec: mediaById.get(it.mediaId)?.type === 'IMAGE' ? (it.imageDurationSec ?? 10) : null,
         })),
       },
-    });
+    }, { onSuccess: saved => {
+      setName(saved.name); setDescription(saved.description ?? ''); setItems(toEditorItems(saved)); setRevision(saved.revision);
+    } });
   };
 
   const onAddMedia = (m: MediaDto): void => {
@@ -134,7 +142,7 @@ export default function PlaylistEditorPage() {
               variant="primary"
               iconLeft={<IconArrowRight width={14} height={14} />}
               loading={updateMut.isPending}
-              disabled={!dirty || hasErrors || !canWrite}
+              disabled={!dirty || hasErrors || invalidContent || !canWrite}
               lockedReason={canWrite ? null : managePerm.reason || t('playlists.editor.readOnly')}
               onClick={onSave}
             >
@@ -148,6 +156,10 @@ export default function PlaylistEditorPage() {
         <Banner tone="info">{t('playlists.editor.releaseNote', { count: meta.releaseCount })}</Banner>
       ) : null}
       {!canWrite ? <Banner tone="warn">{t('playlists.editor.readOnly')}</Banner> : null}
+      {!MOCK_ENABLED && dirty && invalidContent && <Banner tone="warn">Playlist cần tên và ít nhất một tệp nội dung để lưu.</Banner>}
+      {stale && <Banner tone="warn">Bản nháp đã thay đổi. Nội dung đang soạn được giữ lại; tải dữ liệu mới trước khi sửa tiếp.
+        <Button size="sm" onClick={() => { setName(playlist.name); setDescription(playlist.description ?? ''); setItems(toEditorItems(playlist)); setRevision(playlist.revision); }}>Tải dữ liệu mới</Button>
+      </Banner>}
       {missingMedia.length > 0 ? (
         <Banner tone="danger">{`${t('playlists.editor.notReady')}: ${missingMedia.join(', ')}`}</Banner>
       ) : null}

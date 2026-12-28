@@ -23,7 +23,7 @@ export default function BackendReleasesPage() {
   const suffix = `?unit=${encodeURIComponent(unit?.id ?? '')}`;
   const query = useQuery({ queryKey: ['backend-plans', unit?.id], enabled: Boolean(unit), refetchInterval: 5000,
     queryFn: ({ signal }) => backendApiRequest<Draft>(`/plans${suffix}`, { signal }) });
-  const preflight = useQuery({ queryKey: ['backend-preflight', unit?.id], enabled: Boolean(unit),
+  const preflight = useQuery({ queryKey: ['backend-preflight', unit?.id, query.data?.rev], enabled: Boolean(unit), refetchInterval: 5000,
     queryFn: ({ signal }) => backendApiRequest<{ warnings: string[] }>(`/preflight${suffix}`, { signal }) });
   const devices = useDevicesQuery();
   const action = useMutation({
@@ -33,7 +33,7 @@ export default function BackendReleasesPage() {
     onSuccess: () => { setConfirm(null); toast.ok('Đã cập nhật kế hoạch'); void qc.invalidateQueries(); },
     onError: (e: Error) => { setConfirm(null); toast.error('Không cập nhật được kế hoạch', e.message); void query.refetch(); },
   });
-  const draft = query.data, canManage = user?.role !== 'OPERATOR';
+  const draft = query.data, canManage = Boolean(user && user.role !== 'OPERATOR' && unit && scope.writableUnitIds.has(unit.id));
   const [confirmedRev, setConfirmedRev] = useState(0);
   const openConfirm = (action: Action) => { setConfirmedRev(draft!.rev); setConfirm(action); };
   return <Page><PageHeader title="Phát hành và phiên bản" description="Duyệt và phát hành kế hoạch đã lưu của đơn vị." />

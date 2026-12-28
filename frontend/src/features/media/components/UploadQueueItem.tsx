@@ -17,8 +17,8 @@ export function UploadQueueItem({
   onRetry: () => void;
   onRemove: () => void;
 }) {
-  const { stage, percent, file, reason, errorMessage } = row;
-  const busy = stage === 'UPLOADING' || stage === 'PROCESSING' || stage === 'PENDING';
+  const { stage, percent, file, reason, errorMessage, waitingToUpload } = row;
+  const busy = !waitingToUpload && (stage === 'UPLOADING' || stage === 'PROCESSING' || stage === 'PENDING');
   const failed = stage === 'FAILED';
 
   return (
@@ -29,7 +29,7 @@ export function UploadQueueItem({
           <p className="text-2xs text-ink-3 tnum">{formatBytes(file.size)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {stage === 'PENDING' ? (
+          {waitingToUpload ? <StatusBadge tone="idle" size="sm">Chờ tải lên</StatusBadge> : stage === 'PENDING' ? (
             <StatusBadge tone="idle" size="sm" icon={<IconClock width={11} height={11} />}>
               {t('media.upload.stage.PENDING')}
             </StatusBadge>
@@ -51,14 +51,14 @@ export function UploadQueueItem({
         </div>
       </div>
 
-      {(stage === 'UPLOADING' || stage === 'PROCESSING') && (
+      {!waitingToUpload && (stage === 'UPLOADING' || stage === 'PROCESSING') && (
         <ProgressBar value={percent} size="sm" tone={stage === 'UPLOADING' ? 'accent' : 'info'} label={file.name} className="mt-2" />
       )}
 
       {failed ? (
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
           <p className="text-2xs text-danger-fg">
-            {reason ? t(`media.upload.reason.${reason}` as 'media.upload.reason.NETWORK') : (errorMessage ?? '')}
+            {errorMessage ?? (reason ? t(`media.upload.reason.${reason}` as 'media.upload.reason.NETWORK') : '')}
           </p>
           <div className="flex gap-1">
             <Button size="xs" variant="ghost" iconLeft={<IconRefreshCw width={11} height={11} />} onClick={onRetry}>
@@ -69,7 +69,7 @@ export function UploadQueueItem({
             </Button>
           </div>
         </div>
-      ) : busy ? (
+      ) : waitingToUpload ? <div className="mt-1 flex justify-end"><Button size="xs" variant="ghost" onClick={onRemove}>{t('common.actions.remove')}</Button></div> : busy ? (
         <div className="mt-1 flex justify-end">
           {stage !== 'PENDING' ? null : (
             <Button size="xs" variant="ghost" onClick={onRemove}>

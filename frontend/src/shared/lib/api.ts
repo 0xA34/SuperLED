@@ -1,24 +1,10 @@
 import { MOCK_ENABLED } from '@/shared/config/mock';
 import { backendRequest } from './backend';
+import { ApiError } from './api-error';
+export { ApiError } from './api-error';
 const API_PREFIX = '/api/v1';
 
 export const API_BASE_URL: string = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
-
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly details?: unknown;
-  readonly retryAfterSec?: number;
-
-  constructor(status: number, code: string, message: string, details?: unknown, retryAfterSec?: number) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.details = details;
-    this.retryAfterSec = retryAfterSec;
-  }
-}
 
 interface StoredSession {
   accessToken: string;

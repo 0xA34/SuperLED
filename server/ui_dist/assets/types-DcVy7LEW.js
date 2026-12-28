@@ -1,0 +1,1 @@
+import{_ as a,$ as e,at as s,a2 as t,a0 as n}from"./index-DDfJp6kv.js";const c=a({id:e(),username:e(),email:e().email().optional(),fullName:e(),role:n(["SUPER_ADMIN","UNIT_ADMIN","OPERATOR"]),unitId:e(),isActive:s(),scopeGrants:t(a({unitId:e(),includeDescendants:s()})),assignedDeviceIds:t(e()),fullUnitAccess:s(),createdAt:e()}),o=a({users:t(c)});export{o as a,c as u};

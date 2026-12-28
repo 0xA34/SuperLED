@@ -17,6 +17,10 @@ import type { UserAccountDto } from '../types';
 import { useManagementMutations, useUsersQuery } from '../hooks';
 import { UnitForm } from '../components/UnitForm';
 import { UserForm } from '../components/UserForm';
+import { BackendUserForm } from '../components/BackendUserForm';
+import { MOCK_ENABLED } from '@/shared/config/mock';
+
+const UserEditor = MOCK_ENABLED ? UserForm : BackendUserForm;
 
 export default function UnitsUsersPage() {
  const user=useSessionStore((s)=>s.user); const scope=useScope(user); const unitPerm=usePermission('units.manage'); const userPerm=usePermission('users.manage'); const users=useUsersQuery(); const devices=useDevicesQuery(); const m=useManagementMutations();
@@ -30,7 +34,7 @@ export default function UnitsUsersPage() {
  <div className="flex items-center justify-between"><h2 className="font-semibold">{t('unitUsers.users')}</h2><Button lockedReason={userPerm.allowed?null:userPerm.reason} onClick={()=>setUserEdit(null)}>{t('unitUsers.createUser')}</Button></div>
  <DataTable columns={usersCols} rows={visibleUsers} rowKey={(u)=>u.id} loading={users.isLoading} error={users.error} onRetry={()=>void users.refetch()} empty={<EmptyState title={t('unitUsers.noUsers')} />} paginate />
  <Dialog open={unitEdit!==undefined} onOpenChange={(v)=>{if(!v)setUnitEdit(undefined);}} title={t(unitEdit?'unitUsers.unitEdit':'unitUsers.addUnit')}>{unitEdit!==undefined&&<UnitForm key={unitEdit?.id??'new'} current={unitEdit} units={writableUnits} close={()=>setUnitEdit(undefined)} />}</Dialog>
- <Dialog open={userEdit!==undefined} onOpenChange={(v)=>{if(!v)setUserEdit(undefined);}} title={t(userEdit?'unitUsers.userEdit':'unitUsers.createUser')}>{userEdit!==undefined&&<UserForm key={userEdit?.id??'new'} current={userEdit} units={writableUnits} devices={(devices.data??[]).filter((d)=>scope.writableUnitIds.has(d.unitId))} canGrantSuper={user?.role==='SUPER_ADMIN'} close={()=>setUserEdit(undefined)} />}</Dialog>
+ <Dialog open={userEdit!==undefined} onOpenChange={(v)=>{if(!v)setUserEdit(undefined);}} title={t(userEdit?'unitUsers.userEdit':'unitUsers.createUser')}>{userEdit!==undefined&&<UserEditor key={userEdit?.id??'new'} current={userEdit} units={writableUnits} devices={(devices.data??[]).filter((d)=>scope.writableUnitIds.has(d.unitId))} canGrantSuper={user?.role==='SUPER_ADMIN'} close={()=>setUserEdit(undefined)} />}</Dialog>
  <ConfirmDialog open={!!remove} onOpenChange={(v)=>{if(!v)setRemove(null);}} title={t('unitUsers.confirmRemove')} description={t('unitUsers.removeHint')} confirmLabel={t('unitUsers.remove')} onConfirm={()=>{if(remove)m.deleteUnit.mutate(remove.id,{onSuccess:()=>setRemove(null),onError:(e)=>{ if(e instanceof ApiError && e.code==='UNIT_IN_USE' && e.details && typeof e.details==='object'){ const record=e.details as Record<string,unknown>; setBlockers(Object.entries(record).flatMap(([key,value])=>Array.isArray(value)?value.map((x: {name?:string})=>`${key}: ${x.name ?? ''}`):[])); } }});}} loading={m.deleteUnit.isPending}>{blockers.length>0&&<ul>{blockers.map((b,i)=><li key={`${b}-${i}`}>{b}</li>)}</ul>}</ConfirmDialog>
  </Page>;
 }

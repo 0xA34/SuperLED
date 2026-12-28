@@ -311,7 +311,7 @@ export default function SchedulesPage() {
             </TabsContent>
           </Tabs>
 
-          {effectiveUnitId && !MOCK_ENABLED ? <BackendPlanTools key={effectiveUnitId} unitId={effectiveUnitId} timezone={unitTimezone} canManage={canManage} /> : effectiveUnitId ? (
+          {effectiveUnitId && !MOCK_ENABLED ? <BackendPlanTools key={effectiveUnitId} unitId={effectiveUnitId} timezone={unitTimezone} canManage={canManage && user?.role !== 'OPERATOR'} /> : effectiveUnitId ? (
             <DefaultContentPanel
               unitId={effectiveUnitId}
               unitName={unitName}

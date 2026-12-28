@@ -9,12 +9,7 @@ import { Button } from '@/shared/ui/Button';
 import { Input, Select, Checkbox } from '@/shared/ui/Field';
 import { Banner, ErrorState, Skeleton } from '@/shared/ui/States';
 import { toast } from '@/shared/ui/toast-store';
-
-interface Config {
-  Zone: string; Width: number; Height: number; X: number; Y: number; W: number; H: number;
-  Bitrate: number; BoxKbps: number; SiteKbps: number; EmailDelay: number;
-  Fit: string; From: string; To: string; Email: string; Review: boolean;
-}
+import { backendConfigSchema, configErrors, type BackendConfig as Config } from '@/shared/lib/backend-config';
 type Section = 'screen' | 'download' | 'incidents';
 const labels: Partial<Record<keyof Config, string>> = {
   Width: 'Chiều rộng khung mã hóa (px)', Height: 'Chiều cao khung mã hóa (px)', X: 'Tọa độ X', Y: 'Tọa độ Y',
@@ -28,24 +23,32 @@ const fields: Record<Section, (keyof Config)[]> = {
 
 function Editor({ config, unitId, section }: { config: Config; unitId: string; section: Section }) {
   const [form, setForm] = useState(config);
+  const [baseline, setBaseline] = useState(config);
   const user = useSessionStore(s => s.user);
   const qc = useQueryClient();
+  const errors = configErrors(form);
+  const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
   const save = useMutation({
     mutationFn: async () => {
       // Merge only edited fields into the latest config, preserving other settings.
       const latest = await backendApiRequest<Config>(`/config?unit=${encodeURIComponent(unitId)}`);
-      const changes = Object.fromEntries(Object.entries(form).filter(([k, v]) => v !== config[k as keyof Config]));
-      await backendApiRequest(`/config?unit=${encodeURIComponent(unitId)}`, { method: 'PUT', body: { ...latest, ...changes } });
+      const changes = Object.fromEntries(Object.entries(form).filter(([k, v]) => v !== baseline[k as keyof Config]));
+      const body = backendConfigSchema.parse({ ...latest, ...changes });
+      await backendApiRequest(`/config?unit=${encodeURIComponent(unitId)}`, { method: 'PUT', body });
+      return body;
     },
-    onSuccess: () => { toast.ok('Đã lưu cấu hình'); void qc.invalidateQueries(); },
+    onSuccess: saved => { setForm(saved); setBaseline(saved); toast.ok('Đã lưu cấu hình'); void qc.invalidateQueries(); },
     onError: (e: Error) => toast.error('Không lưu được cấu hình', e.message),
   });
-  return <form className="panel space-y-4 p-4" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
+  return <form className="panel space-y-4 p-4" onSubmit={e => { e.preventDefault(); if (!errors.length && dirty && user?.role !== 'OPERATOR') save.mutate(); }}>
+    {JSON.stringify(config) !== JSON.stringify(baseline) && <Banner tone="info">Máy chủ có cấu hình mới. Bạn có thể tiếp tục sửa; các trường khác sẽ được giữ nguyên khi lưu.
+      <Button type="button" size="sm" onClick={() => { setBaseline(config); setForm(config); }}>Tải cấu hình mới</Button>
+    </Banner>}
     <div className="grid gap-4 md:grid-cols-2">{fields[section].map(field => <label key={field} className="text-sm">{labels[field]}
       <Input type="number" required min={0} value={Number(form[field])} onChange={e => setForm({ ...form, [field]: Number(e.target.value) })} />
     </label>)}</div>
     {section === 'screen' && <>
-      <label className="block text-sm">Cách hiển thị<Select value={form.Fit} onChange={e => setForm({ ...form, Fit: e.target.value })}>
+      <label className="block text-sm">Cách hiển thị<Select value={form.Fit} onChange={e => setForm({ ...form, Fit: e.target.value as Config['Fit'] })}>
         <option value="contain">Vừa khung (contain)</option><option value="cover">Phủ kín (cover)</option><option value="stretch">Kéo giãn (stretch)</option>
       </Select></label>
       <label className="block text-sm">Múi giờ<Input required value={form.Zone} onChange={e => setForm({ ...form, Zone: e.target.value })} /></label>
@@ -59,7 +62,8 @@ function Editor({ config, unitId, section }: { config: Config; unitId: string; s
       <p className="text-sm text-ink-3">Khung tải lặp lại hằng ngày; để trống cả hai giờ để tải cả ngày.</p>
     </>}
     {section === 'incidents' && <label className="block text-sm">Email nhận cảnh báo<Input type="email" value={form.Email} onChange={e => setForm({ ...form, Email: e.target.value })} /></label>}
-    <Button type="submit" variant="primary" loading={save.isPending} disabled={user?.role === 'OPERATOR'}>Lưu cấu hình</Button>
+    {errors.length > 0 && <Banner tone="warn"><ul>{errors.map(error => <li key={error}>{error}</li>)}</ul></Banner>}
+    <Button type="submit" variant="primary" loading={save.isPending} disabled={user?.role === 'OPERATOR' || !!errors.length || !dirty}>Lưu cấu hình</Button>
   </form>;
 }
 
@@ -73,7 +77,7 @@ export function BackendSettings({ section }: { section: Section }) {
   return <section className="space-y-4">
     <label>Đơn vị<Select value={unitId ?? ''} onChange={e => setSelected(e.target.value)}>{units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></label>
     {scope.error ? <ErrorState onRetry={scope.refetch} /> : query.isLoading || scope.isLoading ? <Skeleton className="h-40" /> : query.error ? <ErrorState onRetry={() => void query.refetch()} /> : query.data && unitId ?
-      <Editor key={`${unitId}:${JSON.stringify(query.data)}`} config={query.data} unitId={unitId} section={section} /> : <p>Chưa có đơn vị trong phạm vi tài khoản.</p>}
+      <Editor key={`${section}:${unitId}`} config={query.data} unitId={unitId} section={section} /> : <p>Chưa có đơn vị trong phạm vi tài khoản.</p>}
   </section>;
 }
 

@@ -9,6 +9,8 @@ import {
 import { toast } from '@/shared/ui/toast-store';
 import { t } from '@/shared/i18n';
 import type { ScheduleFormValues } from './types';
+import { invalidateBackendPlans } from '@/shared/lib/plan-queries';
+import { ApiError } from '@/shared/lib/api';
 
 export function useSchedulesQuery() {
   return useQuery({
@@ -25,10 +27,11 @@ export function useCreateScheduleMutation() {
     mutationFn: (input: ScheduleFormValues) => createSchedule(input),
     onSuccess: () => {
       toast.ok(t('schedules.toast.scheduleCreated'));
+      invalidateBackendPlans(qc);
       void qc.invalidateQueries({ queryKey: ['schedules'] });
       void qc.invalidateQueries({ queryKey: ['releases'] });
     },
-    onError: (err: Error) => toast.error(t('schedules.form.saveFailed'), err.message),
+    onError: (err: Error) => { toast.error(t('schedules.form.saveFailed'), err.message); if (err instanceof ApiError && err.status === 409) invalidateBackendPlans(qc); },
   });
 }
 
@@ -38,10 +41,11 @@ export function useUpdateScheduleMutation() {
     mutationFn: ({ scheduleId, input }: { scheduleId: string; input: ScheduleFormValues }) => updateSchedule(scheduleId, input),
     onSuccess: () => {
       toast.ok(t('schedules.toast.scheduleUpdated'));
+      invalidateBackendPlans(qc);
       void qc.invalidateQueries({ queryKey: ['schedules'] });
       void qc.invalidateQueries({ queryKey: ['releases'] });
     },
-    onError: (err: Error) => toast.error(t('schedules.form.saveFailed'), err.message),
+    onError: (err: Error) => { toast.error(t('schedules.form.saveFailed'), err.message); if (err instanceof ApiError && err.status === 409) invalidateBackendPlans(qc); },
   });
 }
 
@@ -51,6 +55,7 @@ export function useDeleteScheduleMutation() {
     mutationFn: (scheduleId: string) => deleteSchedule(scheduleId),
     onSuccess: () => {
       toast.ok(t('schedules.toast.scheduleDeleted'));
+      invalidateBackendPlans(qc);
       void qc.invalidateQueries({ queryKey: ['schedules'] });
       void qc.invalidateQueries({ queryKey: ['releases'] });
     },
@@ -65,6 +70,7 @@ export function useDefaultContentMutation() {
       updateDefaultContent(unitId, { playlistId, text }),
     onSuccess: () => {
       toast.ok(t('schedules.defaultContent.saved'));
+      invalidateBackendPlans(qc);
       void qc.invalidateQueries({ queryKey: ['schedules'] });
       void qc.invalidateQueries({ queryKey: ['releases'] });
     },
