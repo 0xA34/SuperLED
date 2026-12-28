@@ -1,6 +1,6 @@
 # Đấu nối frontend với Go backend
 
-`frontend/` là giao diện duy nhất được build vào Go/Docker. Mặc định gọi API thật, không tự chuyển sang dữ liệu demo khi API lỗi. Đặt `VITE_USE_MOCK=true` để dùng lại toàn bộ demo MSW; kiểm thử hiện có tiếp tục dùng hợp đồng mock.
+`frontend/` là giao diện duy nhất được build vào Go/Docker. Mặc định gọi API thật, không tự chuyển sang dữ liệu demo khi API lỗi. Bộ dữ liệu giả, MSW, chế độ demo và các kiểm thử phụ thuộc đã được xóa. Biến `VITE_USE_MOCK` không còn tác dụng.
 
 ## Chạy
 

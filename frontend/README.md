@@ -1,8 +1,8 @@
 # Toàn Trung — Web Admin (SRS v1.2)
 
-Thông tin công ty được cấu hình tại `src/shared/config/company.ts`, theo [website Toàn Trung](https://toantrung.com.vn/) và [trang liên hệ chính thức](https://toantrung.com.vn/lien-he-bao-gia-man-hinh-led/). Logo đã duyệt được dựng bằng SVG trực tiếp trong `src/shared/ui/CompanyLogo.tsx`, gồm bản đầy đủ và biểu tượng TT thu gọn; màu sáng/tối được cấu hình trong `src/shared/tokens/tokens.css`. Favicon SVG nằm tại `public/favicon.svg`. Dữ liệu thiết bị, lịch phát, nội dung và người dùng trong mock là dữ liệu minh họa theo sản phẩm, dự án của Toàn Trung; email đuôi `@toantrung.example` không phải địa chỉ liên hệ thật.
+Thông tin công ty được cấu hình tại `src/shared/config/company.ts`, theo [website Toàn Trung](https://toantrung.com.vn/) và [trang liên hệ chính thức](https://toantrung.com.vn/lien-he-bao-gia-man-hinh-led/). Logo đã duyệt được dựng bằng SVG trực tiếp trong `src/shared/ui/CompanyLogo.tsx`, gồm bản đầy đủ và biểu tượng TT thu gọn; màu sáng/tối được cấu hình trong `src/shared/tokens/tokens.css`. Favicon SVG nằm tại `public/favicon.svg`.
 
-Ứng dụng React/TypeScript/Vite dùng API Go trong `../server` theo mặc định. Lớp chuyển đổi nằm ở `src/shared/lib/backend.ts`; xem [bảng đấu nối và giới hạn](docs/backend-integration.md). MSW và simulator được giữ nguyên để chạy demo và kiểm thử khi bật rõ ràng.
+Ứng dụng React/TypeScript/Vite dùng API Go trong `../server` theo mặc định. Lớp chuyển đổi nằm ở `src/shared/lib/backend.ts`; xem [bảng đấu nối và giới hạn](docs/backend-integration.md). Ứng dụng chỉ dùng API thật; bộ mô phỏng và dữ liệu mẫu đã được xóa.
 
 ## Chạy và cấu hình
 
@@ -10,12 +10,11 @@ Thông tin công ty được cấu hình tại `src/shared/config/company.ts`, t
 npm install
 npm run dev                      # API thật, proxy tới http://127.0.0.1:8879
 npm run build                    # production mặc định không dùng MSW
-VITE_USE_MOCK=true npm run build # bản demo chứa dữ liệu mock; không dùng làm production thật
 npm run preview
 npm run bundle                   # build và chép dist sang ../server/ui_dist
 ```
 
-`VITE_USE_MOCK=true` bật demo và simulator; mặc định dùng API thật ở cả dev và production. `VITE_API_BASE_URL` là origin backend, không gồm `/api`; để trống khi dùng cùng origin. Trong dev, đặt `LED_BACKEND_URL` để đổi đích proxy (mặc định `http://127.0.0.1:8879`). Nên dùng proxy hoặc phục vụ frontend qua Go để cùng origin vì server chưa cấu hình CORS cho origin khác. Biến `VITE_*` được chốt khi build. Với PowerShell: `$env:VITE_USE_MOCK='true'; npm run dev` để chạy demo, sau đó xóa biến môi trường khi trở lại API thật.
+`VITE_API_BASE_URL` là origin backend, không gồm `/api`; để trống khi dùng cùng origin. Trong dev, đặt `LED_BACKEND_URL` để đổi đích proxy (mặc định `http://127.0.0.1:8879`). `VITE_USE_MOCK` không còn được sử dụng.
 
 | Lệnh | Ý nghĩa |
 |---|---|
@@ -26,16 +25,11 @@ npm run bundle                   # build và chép dist sang ../server/ui_dist
 | `npm run test:dist` | Quét chuỗi demo trong bản production mặc định đã build |
 | `npm run audit:code` | Quét AST / quy ước mã nguồn; hiện còn phát hiện, chưa đạt |
 
-## Tài khoản demo — chỉ DEV/mock
-
-Mật khẩu chung: `Demo@2026` (dữ liệu mô phỏng). `superadmin`, `hcm.admin`, `op.hcm`, `op.q1`, `hanoi.admin`, `locked.user`. Không dùng tài khoản/mật khẩu này trên hệ thống thật. Simulator và menu chỉ được bật trong mock; dữ liệu mock server reset khi tải lại. Hàng đợi lượt phát chưa gửi được lưu localStorage nếu trình duyệt cho phép; đây không phải lưu trữ bền vững của Android Player.
-
 ## Cấu trúc
 
 - `src/app`: route, guard, shell, điều hướng.
 - `src/features`: API, schema, hook, giao diện, logic và test theo nghiệp vụ.
 - `src/shared`: quyền, scope, i18n, datetime, engine lịch, tokens và UI dùng chung.
-- `src/mocks`: handler MSW, dữ liệu seed và simulator; không thay Backend.
 - `scripts`: kiểm tra build và chất lượng mã; `docs`: bàn giao và truy vết.
 
 ## Ma trận quyền tĩnh

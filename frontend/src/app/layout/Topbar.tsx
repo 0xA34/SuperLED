@@ -15,7 +15,6 @@ import { IconLogout, IconUser } from '@/shared/ui/icons/actions';
 import { type ScopeNode } from '@/shared/lib/scope';
 import { usePaletteStore } from './palette-store';
 import { ThemeToggle } from './ThemeToggle';
-import { DevSwitcher } from './DevSwitcher';
 
 /** Nút mở Command Palette ở thanh trên cùng (Ctrl/Cmd+K). */
 function PaletteTrigger() {
@@ -150,7 +149,6 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
       <ScopePicker />
       <div className="flex-1" />
       <PaletteTrigger />
-      {import.meta.env.DEV ? <DevSwitcher /> : null}
       <ThemeToggle />
       <DropdownMenu>
         <DropdownTrigger asChild>

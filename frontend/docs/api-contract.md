@@ -1,3 +1,5 @@
+> Tài liệu lịch sử của bộ mô phỏng đã bị xóa, bao gồm các handler và kiểm thử được nhắc bên dưới. Không dùng tài liệu này để xác nhận API hoặc kết quả kiểm thử hiện tại. Xem [đấu nối backend](backend-integration.md) và mã nguồn `server/` cho hệ thống đang chạy.
+
 # Hợp đồng API — bản kiểm kê cần Backend rà soát
 
 Tài liệu này mô tả hợp đồng mock của giao diện. API Go thật hiện đã được nối qua lớp chuyển đổi; xem [bảng đấu nối backend](backend-integration.md) để biết endpoint thực tế và các giới hạn.
