@@ -15,6 +15,10 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     allowedHosts: true,
+    proxy: {
+      '/api': { target: process.env.LED_BACKEND_URL || 'http://127.0.0.1:8879', changeOrigin: true, ws: true },
+      '/health': { target: process.env.LED_BACKEND_URL || 'http://127.0.0.1:8879', changeOrigin: true },
+    },
   },
   preview: {
     host: '0.0.0.0',

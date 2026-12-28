@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { MOCK_ENABLED } from '@/shared/config/mock';
 import { useNavigate } from 'react-router-dom';
 import { Page, PageHeader } from '@/shared/ui/Page';
 import { Button } from '@/shared/ui/Button';
@@ -9,7 +10,7 @@ import { useScope } from '@/shared/hooks/useUnits';
 import { useSessionStore } from '@/shared/auth/session-store';
 import { formatDateTime } from '@/shared/lib/datetime';
 import { useDevicesQuery } from '@/features/devices/hooks';
-import { usePendingPairingsQuery } from '../hooks';
+import { usePendingPairingsQuery, useBackendPendingCount } from '../hooks';
 import { PairingWizard } from '../components/PairingWizard';
 import { PendingQueue } from '../components/PendingQueue';
 import { IconRefreshCw } from '@/shared/ui/icons/actions';
@@ -24,8 +25,9 @@ export default function PairingPage() {
   const navigate = useNavigate();
   const user = useSessionStore((s) => s.user);
   const scope = useScope(user);
-  const pendingQ = usePendingPairingsQuery();
+  const pendingQ = usePendingPairingsQuery(MOCK_ENABLED);
   const devicesQ = useDevicesQuery();
+  const pendingCount = useBackendPendingCount();
 
   const revokedAwaiting = useMemo(
     () => (devicesQ.data ?? []).filter((d) => d.isRevoked && scope.visibleUnitIds.has(d.unitId)),
@@ -46,7 +48,7 @@ export default function PairingPage() {
         }
       />
 
-      {import.meta.env.DEV ? (
+      {MOCK_ENABLED && import.meta.env.DEV ? (
         <Banner tone="idle" icon={<IconInfo width={15} height={15} />} title={t('pairing.devHint.title')}>
           {t('pairing.devHint.line1')}
           <br />
@@ -58,13 +60,13 @@ export default function PairingPage() {
         <PairingWizard onPaired={() => navigate('/devices')} />
 
         <div className="flex flex-col gap-4">
-          <PendingQueue
+          {MOCK_ENABLED ? <PendingQueue
             items={pendingQ.data ?? []}
             loading={pendingQ.isLoading}
             error={pendingQ.error}
             onRetry={() => void pendingQ.refetch()}
             timezone={scope.timezone}
-          />
+          /> : pendingCount.error ? <ErrorState onRetry={() => void pendingCount.refetch()} /> : <Banner tone="info">{pendingCount.data?.count ?? '…'} Box đang chờ ghép. Nhập mã 6 số hiển thị trên màn hình Box để đối chiếu và xác nhận.</Banner>}
 
           <section aria-label={t('pairing.revoked.title')} className="panel">
             <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">

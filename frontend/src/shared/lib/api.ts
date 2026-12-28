@@ -1,7 +1,5 @@
-/**
- * Tầng gọi API dùng chung. Khi có Backend thật: chỉ đổi BASE_URL và tắt MSW
- * (xem README mục "Thay mock bằng API thật") — component không cần sửa.
- */
+import { MOCK_ENABLED } from '@/shared/config/mock';
+import { backendRequest } from './backend';
 const API_PREFIX = '/api/v1';
 
 export const API_BASE_URL: string = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
@@ -59,14 +57,14 @@ async function tryRefresh(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}${API_PREFIX}/auth/refresh`, {
+        const res = await fetch(`${API_BASE_URL}${MOCK_ENABLED ? `${API_PREFIX}/auth/refresh` : '/api/refresh'}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken: session.refreshToken }),
+          headers: { 'Content-Type': 'application/json', ...(!MOCK_ENABLED ? { Authorization: `Bearer ${session.refreshToken}` } : {}) },
+          body: MOCK_ENABLED ? JSON.stringify({ refreshToken: session.refreshToken }) : undefined,
         });
         if (!res.ok) return false;
-        const data = (await res.json()) as { accessToken: string; refreshToken: string };
-        writeStoredSession({ accessToken: data.accessToken, refreshToken: data.refreshToken });
+        const data = (await res.json()) as { accessToken: string; refreshToken: string; access: string; refresh: string };
+        writeStoredSession({ accessToken: MOCK_ENABLED ? data.accessToken : data.access, refreshToken: MOCK_ENABLED ? data.refreshToken : data.refresh });
         return true;
       } catch {
         return false;
@@ -83,6 +81,9 @@ export interface RequestOptions {
   body?: unknown;
   /** Gửi FormData (upload) thay vì JSON. */
   formData?: FormData;
+  /** Backend Go nhận nội dung tệp trực tiếp, không dùng multipart. */
+  rawBody?: Blob;
+  responseType?: 'json' | 'blob';
   signal?: AbortSignal;
   /** Bỏ qua refresh tự động (dùng cho chính endpoint auth). */
   skipAuthRefresh?: boolean;
@@ -98,6 +99,8 @@ async function parseError(res: Response): Promise<ApiError> {
     const data = (await res.json()) as Record<string, unknown>;
     if (typeof data.code === 'string') code = data.code;
     if (typeof data.message === 'string') message = data.message;
+    if (typeof data.error === 'string') message = data.error;
+    if (!MOCK_ENABLED && res.status === 400 && message.includes('Mã xác nhận')) code = 'CAPTCHA_INVALID';
     // Các trường bổ sung (requireCaptcha, retryAfterSec, captchaId…) có thể nằm ở details hoặc top-level.
     const { code: _code, message: _message, details: nested, ...rest } = data;
     details = nested !== undefined ? nested : Object.keys(rest).length > 0 ? rest : undefined;
@@ -110,18 +113,33 @@ async function parseError(res: Response): Promise<ApiError> {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (!MOCK_ENABLED) {
+    const adapted = await backendRequest(path, options, backendApiRequest);
+    if (adapted) return adapted.data as T;
+  }
+  return transport<T>(`${API_PREFIX}${path}`, options);
+}
+
+/** Direct access for Go-only capabilities; shares session refresh and errors. */
+export function backendApiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return transport<T>(`/api${path}`, options);
+}
+
+async function transport<T>(path: string, options: RequestOptions): Promise<T> {
   const doFetch = async (): Promise<Response> => {
     const session = readStoredSession();
     const headers: Record<string, string> = { ...(options.headers ?? {}) };
-    if (session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+    if (session?.accessToken && !headers.Authorization) headers.Authorization = `Bearer ${session.accessToken}`;
     let body: BodyInit | undefined;
-    if (options.formData) {
+    if (options.rawBody) {
+      body = options.rawBody;
+    } else if (options.formData) {
       body = options.formData;
     } else if (options.body !== undefined) {
       headers['Content-Type'] = 'application/json';
       body = JSON.stringify(options.body);
     }
-    return fetch(`${API_BASE_URL}${API_PREFIX}${path}`, {
+    return fetch(`${API_BASE_URL}${path}`, {
       method: options.method ?? 'GET',
       headers,
       body,
@@ -145,7 +163,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (!res.ok) throw await parseError(res);
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  if (options.responseType === 'blob') return await res.blob() as T;
+  const text = await res.text();
+  return text ? JSON.parse(text) as T : undefined as T;
 }
 
 export const api = {

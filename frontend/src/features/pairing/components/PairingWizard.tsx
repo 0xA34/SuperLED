@@ -210,7 +210,7 @@ export function PairingWizard({ onPaired }: { onPaired: () => void }) {
             </div>
             <div>
               <dt className="text-2xs text-ink-3">{t('pairing.verify.requestedAt')}</dt>
-              <dd className="text-ink tnum">{formatDateTime(session.createdAt, scope.timezone)}</dd>
+              <dd className="text-ink tnum">{session.createdAt ? formatDateTime(session.createdAt, scope.timezone) : '—'}</dd>
             </div>
             <div>
               <dt className="text-2xs text-ink-3">{t('pairing.verify.requestedAt')}</dt>

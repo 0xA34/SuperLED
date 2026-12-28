@@ -2,20 +2,20 @@
 
 Thông tin công ty được cấu hình tại `src/shared/config/company.ts`, theo [website Toàn Trung](https://toantrung.com.vn/) và [trang liên hệ chính thức](https://toantrung.com.vn/lien-he-bao-gia-man-hinh-led/). Logo đã duyệt được dựng bằng SVG trực tiếp trong `src/shared/ui/CompanyLogo.tsx`, gồm bản đầy đủ và biểu tượng TT thu gọn; màu sáng/tối được cấu hình trong `src/shared/tokens/tokens.css`. Favicon SVG nằm tại `public/favicon.svg`. Dữ liệu thiết bị, lịch phát, nội dung và người dùng trong mock là dữ liệu minh họa theo sản phẩm, dự án của Toàn Trung; email đuôi `@toantrung.example` không phải địa chỉ liên hệ thật.
 
-GĐ1–4 đã được chủ dự án xác nhận hoàn thành; GĐ5 **đang hoàn thiện, chưa nghiệm thu**. Ứng dụng dùng React/TypeScript/Vite; backend Go, email và Android Player thật chưa có. MSW, CSDL và simulator là mô phỏng, không phải bằng chứng an toàn hay hiệu năng server thật.
+Ứng dụng React/TypeScript/Vite dùng API Go trong `../server` theo mặc định. Lớp chuyển đổi nằm ở `src/shared/lib/backend.ts`; xem [bảng đấu nối và giới hạn](docs/backend-integration.md). MSW và simulator được giữ nguyên để chạy demo và kiểm thử khi bật rõ ràng.
 
 ## Chạy và cấu hình
 
 ```sh
 npm install
-npm run dev                      # DEV: MSW mặc định bật
-VITE_USE_MOCK=false VITE_API_BASE_URL=https://api.example.com npm run dev
+npm run dev                      # API thật, proxy tới http://127.0.0.1:8879
 npm run build                    # production mặc định không dùng MSW
 VITE_USE_MOCK=true npm run build # bản demo chứa dữ liệu mock; không dùng làm production thật
 npm run preview
+npm run bundle                   # build và chép dist sang ../server/ui_dist
 ```
 
-`VITE_USE_MOCK=false` tắt mock; `VITE_USE_MOCK=true` bật mock và simulator khi build. `VITE_API_BASE_URL` là origin của Backend, không gồm `/api/v1`; rỗng dùng cùng origin. Biến Vite được chốt khi build. Tương thích cũ `VITE_API_MODE=real` tắt mock mặc định ở DEV; ưu tiên cấu hình mới. Khi dùng Backend thật cần đối chiếu hợp đồng, auth, CORS và schema; không thể đảm bảo chỉ thay URL là đủ.
+`VITE_USE_MOCK=true` bật demo và simulator; mặc định dùng API thật ở cả dev và production. `VITE_API_BASE_URL` là origin backend, không gồm `/api`; để trống khi dùng cùng origin. Trong dev, đặt `LED_BACKEND_URL` để đổi đích proxy (mặc định `http://127.0.0.1:8879`). Nên dùng proxy hoặc phục vụ frontend qua Go để cùng origin vì server chưa cấu hình CORS cho origin khác. Biến `VITE_*` được chốt khi build. Với PowerShell: `$env:VITE_USE_MOCK='true'; npm run dev` để chạy demo, sau đó xóa biến môi trường khi trở lại API thật.
 
 | Lệnh | Ý nghĩa |
 |---|---|

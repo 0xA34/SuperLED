@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <title>Toàn Trung</title>
+  <style>
+    :root { color: #084b8d; }
+    @media (prefers-color-scheme: dark) { :root { color: #f1f6ff; } }
+  </style>
+  <g fill="currentColor" transform="translate(13 17) skewX(-12)">
+    <path d="M0 0H29V10H20V44H9V10H0Z" />
+    <path d="M33 0H62V10H53V44H42V10H33Z" />
+  </g>
+  <path d="M7 67H68L66 71H6Z" fill="#efa62e" />
+</svg>

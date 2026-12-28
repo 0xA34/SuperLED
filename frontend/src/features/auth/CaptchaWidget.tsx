@@ -65,7 +65,7 @@ export function CaptchaWidget({
         ) : (
           <img
             className="h-full w-full"
-            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg ?? '')}`}
+            src={svg?.startsWith('data:image/png;base64,') ? svg : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg ?? '')}`}
             alt={t('auth.captchaAlt')}
           />
         )}

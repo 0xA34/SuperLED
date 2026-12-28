@@ -34,7 +34,7 @@ export default function LoginPage() {
   const setUser = useSessionStore((s) => s.setUser);
   const [showPassword, setShowPassword] = useState(false);
   const [captchaId, setCaptchaId] = useState<string | null>(null);
-  const [needCaptcha, setNeedCaptcha] = useState(false);
+  const [needCaptcha, setNeedCaptcha] = useState(!MOCK_ENABLED);
   const [captchaKey, setCaptchaKey] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [locked, setLocked] = useState<LockState | null>(null);
@@ -111,6 +111,10 @@ export default function LoginPage() {
         setFormError(t('auth.errors.generic'));
       }
     } finally {
+      if (!MOCK_ENABLED) {
+        setValue('captchaAnswer', '');
+        setCaptchaKey((k) => k + 1);
+      }
       setSubmitting(false);
     }
   });

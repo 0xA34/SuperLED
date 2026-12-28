@@ -20,7 +20,7 @@ const PairingPage = lazy(() => import('@/features/pairing/pages/PairingPage'));
 const MediaPage = lazy(() => import('@/features/media/pages/MediaPage'));
 const PlaylistsPage = lazy(() => import('@/features/playlists/pages/PlaylistsPage'));
 const PlaylistEditorPage = lazy(() => import('@/features/playlists/pages/PlaylistEditorPage'));
-const ReleasesPage = lazy(() => import('@/features/releases/pages/ReleasesPage'));
+const ReleasesPage = lazy(() => MOCK_ENABLED ? import('@/features/releases/pages/ReleasesPage') : import('@/features/releases/pages/BackendReleasesPage'));
 const SchedulesPage = lazy(() => import('@/features/schedules/pages/SchedulesPage'));
 
 function NotFoundPage() {
@@ -43,7 +43,7 @@ function NotFoundPage() {
 /** Các trang nghiệp vụ được nạp theo nhu cầu. */
 const AuditLogPage = lazyAudit(() => import('@/features/audit-log/pages/AuditLogPage'));
 
-const ScreenConfigPage = lazyAudit(() => import('@/features/screen-config/pages/ScreenConfigPage'));
+const ScreenConfigPage = lazyAudit(() => MOCK_ENABLED ? import('@/features/screen-config/pages/ScreenConfigPage') : import('@/features/backend-settings/BackendSettingsPage'));
 
 const UnitsUsersPage = lazyAudit(() => import('@/features/units-users/pages/UnitsUsersPage'));
 
@@ -51,7 +51,7 @@ const IncidentsPage = lazyAudit(() => import('@/features/incidents/pages/Inciden
 
 const SimulatorPage = MOCK_ENABLED ? lazyAudit(() => import('@/features/simulator/pages/SimulatorPage')) : null;
 
-const DownloadPolicyPage = lazyAudit(() => import('@/features/download-policy/pages/DownloadPolicyPage'));
+const DownloadPolicyPage = lazyAudit(() => MOCK_ENABLED ? import('@/features/download-policy/pages/DownloadPolicyPage') : import('@/features/backend-settings/BackendSettingsPage'));
 
 const ReportsPage = lazyAudit(() => import('@/features/reports/pages/ReportsPage'));
 

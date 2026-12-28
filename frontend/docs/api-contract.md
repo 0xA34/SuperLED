@@ -1,5 +1,7 @@
 # Hợp đồng API — bản kiểm kê cần Backend rà soát
 
+Tài liệu này mô tả hợp đồng mock của giao diện. API Go thật hiện đã được nối qua lớp chuyển đổi; xem [bảng đấu nối backend](backend-integration.md) để biết endpoint thực tế và các giới hạn.
+
 **Chưa phải hợp đồng hoàn chỉnh**: danh sách sinh tĩnh từ `src/mocks/handlers`; không suy đoán schema hoặc quyền động. Đội Backend phải đối chiếu từng handler và schema Zod trước khi triển khai. Không coi mock là kiểm tra bảo mật phía server thật.
 
 ## Ràng buộc chung

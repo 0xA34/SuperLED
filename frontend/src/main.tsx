@@ -6,7 +6,7 @@ import { MOCK_ENABLED } from './shared/config/mock';
 
 /**
  * Production mặc định không bật MSW; VITE_USE_MOCK=true bật mô phỏng.
- * Khi có Backend thật: đặt VITE_API_MODE=real và VITE_API_BASE_URL=https://api.example.com — không sửa component.
+ * API Go được bật mặc định; dev dùng proxy /api trong vite.config.ts.
  */
 async function enableMocking(): Promise<void> {
   if (!MOCK_ENABLED) return;

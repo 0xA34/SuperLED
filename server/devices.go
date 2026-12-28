@@ -246,10 +246,16 @@ func registerDevices(m *http.ServeMux) {
 			return e
 		}
 		var b json.RawMessage
-		if e := db.QueryRow("SELECT meta FROM pairs WHERE code=$1 AND box IS NULL AND expires>now()", p.Code).Scan(&b); e != nil {
+		var expires time.Time
+		if e := db.QueryRow("SELECT meta,expires FROM pairs WHERE code=$1 AND box IS NULL AND expires>now()", p.Code).Scan(&b, &expires); e != nil {
 			return bad("Mã đã dùng, sai hoặc hết hạn.")
 		}
-		return send(w, b)
+		var meta M
+		if e := json.Unmarshal(b, &meta); e != nil {
+			return e
+		}
+		meta["Expires"] = expires.UTC().Format(time.RFC3339Nano)
+		return send(w, meta)
 	})))
 	m.HandleFunc("POST /api/pair/claim", wrap(admin(claim)))
 	m.HandleFunc("GET /api/devices", wrap(admin(func(w http.ResponseWriter, r *http.Request, u User, z string) error {
