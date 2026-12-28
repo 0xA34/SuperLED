@@ -241,8 +241,8 @@ func main() {
 		}
 		return statusOK(w)
 	}))
-	web, _ := fs.Sub(assets, "ui_dist")
-	mux.Handle("GET /", http.FileServer(http.FS(web)))
+	ui, _ := fs.Sub(assets, "ui_dist")
+	mux.Handle("GET /", spaHandler(ui))
 	go mediaWorkers()
 	go incidentsLoop()
 	log.Print("LED Control ", env("LISTEN", ":8879"))

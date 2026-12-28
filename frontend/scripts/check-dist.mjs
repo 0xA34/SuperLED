@@ -1,8 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-// Chỉ áp dụng cho bản production mặc định/API thật, không áp dụng bản demo có mock.
-const forbidden = ['Demo@2026', '837461', 'led-mock-chaos', 'Mô phỏng: rút mạng', 'hcm.admin', 'SimulatorPage-', 'Môi trường mô phỏng — không nhập'];
+// Bản dựng chỉ được chứa giao diện dùng API thật.
+const forbidden = ['mockServiceWorker', 'Demo@2026', '837461', 'led-mock-chaos', 'Mô phỏng: rút mạng', 'hcm.admin', 'SimulatorPage-', 'Môi trường mô phỏng — không nhập'];
 async function visit(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
   const found = [];

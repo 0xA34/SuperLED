@@ -2,7 +2,7 @@
  * HẰNG SỐ THỜI GIAN THỰC — một nơi cấu hình duy nhất (SRS mục 5.2, BE-06).
  * Heartbeat 15 giây (dải 15–30 giây), đánh dấu Offline sau 35 giây kể từ last_seen,
  * Web kiểm tra ít nhất mỗi 5 giây → tổng thời gian tới lúc giao diện đổi ≤ 40 giây (BE-06).
- * Dùng chung cho cả bộ mô phỏng (mocks/simulator) lẫn chu kỳ refetch của client.
+ * Dùng cho chu kỳ cập nhật dữ liệu của client.
  */
 export const HEARTBEAT_MIN_MS = 15_000;
 export const HEARTBEAT_MAX_MS = 30_000;

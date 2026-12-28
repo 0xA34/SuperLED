@@ -1,5 +1,4 @@
 import { CompanyBrand } from '@/shared/ui/CompanyBrand';
-import { MOCK_ENABLED } from '@/shared/config/mock';
 import { NavLink, useLocation } from 'react-router-dom';
 import type { NavItem } from '../navigation';
 import { useVisibleNav } from './useVisibleNav';
@@ -87,7 +86,6 @@ export function Sidenav({
       <div className={cx('flex h-[var(--topbar-h)] shrink-0 items-center gap-2 border-b border-line px-3', isCollapsed && 'justify-center px-0')}>
         <div className="flex flex-col items-start gap-0.5">
           <CompanyBrand compact={isCollapsed} />
-          {!isCollapsed && MOCK_ENABLED && <span className="text-2xs text-ink-3">{t('app.demoBadge')}</span>}
         </div>
       </div>
 

@@ -1,14 +1,14 @@
-FROM node:22-bookworm-slim AS web
+FROM node:22-bookworm-slim AS frontend
 WORKDIR /ui
-COPY web/package.json web/package-lock.json ./
-RUN npm ci --ignore-scripts
-COPY web/ ./
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
 RUN npm run build
 
 FROM golang:1.24-bookworm AS build
 WORKDIR /src
 COPY server/ .
-COPY --from=web /ui/dist/ ./ui_dist/
+COPY --from=frontend /ui/dist/ ./ui_dist/
 RUN CGO_ENABLED=0 go build -buildvcs=false -mod=vendor -trimpath -ldflags="-s -w" -o /out/led-server .
 
 FROM debian:bookworm-slim

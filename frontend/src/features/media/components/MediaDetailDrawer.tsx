@@ -20,6 +20,9 @@ import { durationLabel } from '../logic';
 import type { MediaDto, MediaUsagePlaceDto } from '../types';
 import { IconTrash, IconLock } from '@/shared/ui/icons/actions';
 import { IconInfo, IconCircleAlert } from '@/shared/ui/icons/status';
+import { MOCK_ENABLED } from '@/shared/config/mock';
+import { BackendMediaTags } from './BackendMediaTags';
+import { BackendMediaPreview } from './BackendMediaPreview';
 
 function OutputStatusBadge({ status }: { status: 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED' }) {
   if (status === 'PENDING') return <StatusBadge tone="idle" size="sm" icon={<IconInfo width={13} height={13} />}>{t('media.upload.stage.PENDING')}</StatusBadge>;
@@ -135,7 +138,7 @@ export function MediaDetailDrawer({ mediaId, onClose }: { mediaId: string | null
                 <p className="mt-0.5 tnum">{formatDateTime(media.uploadedAt, timezone, true)}</p>
                 {media.status === 'FAILED' ? (
                   <p className="mt-1 text-danger-fg">
-                    {t(`media.upload.reason.${(media.failureReason ?? 'TRANSCODE_FAILED') as 'media.upload.reason.CORRUPT_FILE'}`)}
+                    {!MOCK_ENABLED && media.failureReason ? media.failureReason : t(`media.upload.reason.${(media.failureReason ?? 'TRANSCODE_FAILED') as 'media.upload.reason.CORRUPT_FILE'}`)}
                   </p>
                 ) : null}
               </div>
@@ -150,6 +153,8 @@ export function MediaDetailDrawer({ mediaId, onClose }: { mediaId: string | null
               </TabsList>
 
               <TabsContent value="info">
+                {!MOCK_ENABLED && media.status === 'READY' && <BackendMediaPreview key={media.id} mediaId={media.id} unitId={media.unitId} type={media.type} />}
+                {!MOCK_ENABLED && <BackendMediaTags key={`${media.id}:${media.tags.join(',')}`} mediaId={media.id} tags={media.tags} canEdit={editPerm.allowed && scope.writableUnitIds.has(media.unitId)} />}
                 <DetailList>
                   <DetailRow label={t('media.detail.info.originalName')}>{media.name}</DetailRow>
                   <DetailRow label={t('media.detail.info.type')}>{t(`media.type.${media.type}` as 'media.type.VIDEO')}</DetailRow>

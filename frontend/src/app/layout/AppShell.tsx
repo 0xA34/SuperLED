@@ -27,7 +27,8 @@ function usePendingPairingCount(): number {
     refetchInterval: 15_000,
     queryFn: async () => {
       const data = await api.get<unknown>('/pairing/pending');
-      return z.object({ items: z.array(z.unknown()) }).parse(data).items.length;
+      const parsed = z.object({ items: z.array(z.unknown()), count: z.number().optional() }).parse(data);
+      return parsed.count ?? parsed.items.length;
     },
   });
   return q.data ?? 0;

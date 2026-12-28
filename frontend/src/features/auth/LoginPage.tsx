@@ -1,7 +1,7 @@
 import { CompanyBrand } from '@/shared/ui/CompanyBrand';
 import { CompanyFooter } from '@/shared/ui/CompanyFooter';
 import { MOCK_ENABLED } from '@/shared/config/mock';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,9 +15,8 @@ import { Field, Input } from '@/shared/ui/Field';
 import { Button } from '@/shared/ui/Button';
 import { Banner, Spinner } from '@/shared/ui/States';
 import { CaptchaWidget } from './CaptchaWidget';
-import { DemoAccounts } from './DemoAccounts';
 import { IconEye, IconEyeOff, IconLock, IconLock as IconLockStatus } from '@/shared/ui/icons/actions';
-import { IconCircleAlert, IconTriangleAlert } from '@/shared/ui/icons/status';
+import { IconCircleAlert } from '@/shared/ui/icons/status';
 import { ThemeSync } from '@/app/layout/ThemeToggle';
 
 interface LockState {
@@ -34,7 +33,7 @@ export default function LoginPage() {
   const setUser = useSessionStore((s) => s.setUser);
   const [showPassword, setShowPassword] = useState(false);
   const [captchaId, setCaptchaId] = useState<string | null>(null);
-  const [needCaptcha, setNeedCaptcha] = useState(false);
+  const [needCaptcha, setNeedCaptcha] = useState(!MOCK_ENABLED);
   const [captchaKey, setCaptchaKey] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [locked, setLocked] = useState<LockState | null>(null);
@@ -47,7 +46,6 @@ export default function LoginPage() {
     handleSubmit,
     setValue,
     setError,
-    getValues,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -111,17 +109,13 @@ export default function LoginPage() {
         setFormError(t('auth.errors.generic'));
       }
     } finally {
+      if (!MOCK_ENABLED) {
+        setValue('captchaAnswer', '');
+        setCaptchaKey((k) => k + 1);
+      }
       setSubmitting(false);
     }
   });
-
-  const demoHint = useMemo(() => MOCK_ENABLED ? <DemoAccounts
-    onPick={(username) => {
-      setValue('username', username, { shouldValidate: true });
-      setValue('password', '', { shouldValidate: false });
-    }}
-    currentUsername={getValues('username')}
-  /> : null, [getValues, setValue]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -164,7 +158,6 @@ export default function LoginPage() {
         </div>
         <div className="relative flex flex-wrap gap-x-6 gap-y-2 text-2xs text-ink-3">
           <span>{t('app.version')}</span>
-          {MOCK_ENABLED && <span>● {t('app.demoBadge')}</span>}
         </div>
       </aside>
 
@@ -273,15 +266,7 @@ export default function LoginPage() {
               {submitting ? <span className="sr-only"><Spinner /></span> : null}
             </form>
 
-            {MOCK_ENABLED && <div className="mt-5 border-t border-line pt-4">
-              <p className="mb-2 text-2xs font-semibold uppercase tracking-wider text-ink-3">{t('auth.demoAccounts')}</p>
-              {demoHint}
-            </div>}
           </div>
-          {MOCK_ENABLED && <p className="mt-3 text-center text-2xs text-ink-3">
-            <IconTriangleAlert width={11} height={11} className="mr-1 inline-block align-[-1px]" />
-            Môi trường mô phỏng — không nhập thông tin xác thực thật.
-          </p>}
         </div>
       </main>
       </div>

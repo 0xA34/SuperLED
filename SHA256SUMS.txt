@@ -1,3 +1,3 @@
 ec5d86b1985f3375387f3c7d12a778d22eb9797b9ab60511418478230b9376eb  android/dist/LED-Player-pilot.apk
 90182ef280904e6306faa7af0c664714cb6fd49b1de8f59255ec0f51e298a3d3  server/dist/led-server-linux-amd64
-24889e3ebfa493eb3a0fa7732b4ca81daa6979ec546a91f6317e97eb141b85d3  server/dist/led-server-windows-amd64.exe
+a43982df47f0005a95149350cf71a57cbfb05ef8b6c39a65b09faa3411b87dc8  server/dist/led-server-windows-amd64.exe

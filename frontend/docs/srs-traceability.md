@@ -1,3 +1,5 @@
+> Tài liệu lịch sử của bộ mô phỏng đã bị xóa, bao gồm các handler và kiểm thử được nhắc bên dưới. Không dùng tài liệu này để xác nhận API hoặc kết quả kiểm thử hiện tại. Xem [đấu nối backend](backend-integration.md) và mã nguồn `server/` cho hệ thống đang chạy.
+
 # Truy vết SRS 1.2 — Web Admin và mock
 
 Trạng thái dưới đây chỉ phản ánh bằng chứng tự động đã biết, không phải nghiệm thu phần cứng hay Backend. “Phụ thuộc Backend/Box/LED thực” bao gồm trường hợp đã có phần mock. Danh sách test tham chiếu là điểm bắt đầu, không khẳng định bao phủ mọi điều kiện nghiệm thu.

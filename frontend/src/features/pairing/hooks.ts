@@ -2,6 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { confirmPairing, fetchPendingPairings, lookupPairingCode } from './api';
 import { toast } from '@/shared/ui/toast-store';
 import { t } from '@/shared/i18n';
+import { backendApiRequest } from '@/shared/lib/api';
+import { MOCK_ENABLED } from '@/shared/config/mock';
+
+export function useBackendPendingCount(enabled = true) {
+  return useQuery({ queryKey: ['pairing', 'backend-count'], enabled: enabled && !MOCK_ENABLED,
+    queryFn: ({ signal }) => backendApiRequest<{ count: number }>('/pair/pending', { signal }), refetchInterval: 5000 });
+}
 
 /** Hàng chờ ghép tự làm mới mỗi 4 giây (mã hết hạn 5 phút nên cần đồng bộ nhanh). */
 export function usePendingPairingsQuery(enabled = true) {

@@ -150,6 +150,39 @@ func TestWorkflowPostgres(t *testing.T) {
 	if got := expect(200, "GET", "/api/box/manifest", tok, nil); jsonstr(got) != initial {
 		t.Fatal("draft mutated live snapshot")
 	}
+	// Archiving must not strand a draft with hidden media references.
+	expect(409, "PUT", "/api/media/fileA?unit=A", alice, M{"Archive": true})
+	var archived bool
+	db.QueryRow("SELECT archived FROM media WHERE id='fileA'").Scan(&archived)
+	if archived {
+		t.Fatal("archived media still used by draft")
+	}
+	// Simulate a draft left by an older server after a media deletion. Creating
+	// an unrelated playlist and repairing it in stages must still be possible.
+	run("INSERT INTO media(id,unit,name,ext,state,settings,kind) VALUES('newFile','A','New','.png','ready','{}','image'),('pendingFile','A','Pending','.png','processing','{}','image')")
+	run("UPDATE media SET archived=true WHERE id='fileA'")
+	pl.Lists = append(pl.Lists, List{ID: "new-list", Name: "New", Items: []Item{{Media: "newFile", Seconds: 10}}})
+	action(200, alice, "save", 2, pl)
+	// Full release validation must still reject the old unavailable reference.
+	action(400, bob, "approve", 3, pl)
+	action(400, alice, "publish", 3, pl)
+	for _, unavailable := range []string{"fileA", "fileB", "pendingFile", "missing"} {
+		invalid := pl
+		invalid.Lists = append(append([]List{}, pl.Lists...), List{ID: "invalid", Name: "Invalid", Items: []Item{{Media: unavailable, Seconds: 10}}})
+		action(400, alice, "save", 3, invalid)
+	}
+	// First repair the fallback, then the playlist; neither step is blocked by
+	// the other unchanged archived reference.
+	pl.Fallback = "newFile"
+	action(200, alice, "save", 3, pl)
+	pl.Lists[0].Items[0].Media = "newFile"
+	action(200, alice, "save", 4, pl)
+	action(200, bob, "approve", 5, pl)
+	action(200, alice, "publish", 5, pl)
+	// Archive remains supported once the draft no longer references the file.
+	run("UPDATE media SET archived=false WHERE id='fileA'")
+	expect(200, "PUT", "/api/media/fileA?unit=A", alice, M{"Archive": true})
+	run("UPDATE media SET archived=false WHERE id='fileA'")
 	ev := []Event{{ID: "event1", Media: "fileA", Version: 1, Started: time.Now().UnixMilli(), Played: 4000, Outcome: "complete"}}
 	for range 2 {
 		expect(200, "POST", "/api/box/events", tok, ev)

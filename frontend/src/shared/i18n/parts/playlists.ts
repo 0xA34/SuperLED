@@ -47,6 +47,13 @@ export const playlists = {
     submit: 'Tạo và biên tập',
     success: 'Đã tạo playlist',
     failedTitle: 'Không tạo được playlist',
+    media: 'Nội dung ban đầu',
+    mediaRequired: 'Chọn ít nhất một tệp để tạo playlist.',
+    mediaHint: 'Chọn ít nhất một tệp sẵn sàng của đơn vị. Bạn có thể thêm, sắp xếp và chỉnh thời lượng ảnh ở bước biên tập.',
+    mediaSelected: 'Đã chọn {{count}} tệp',
+    noMedia: 'Đơn vị chưa có nội dung sẵn sàng',
+    uploadFirst: 'Tải nội dung lên kho media và chờ xử lý hoàn tất trước khi tạo playlist.',
+    openMedia: 'Mở kho media',
   },
   editor: {
     title: 'Biên tập playlist',

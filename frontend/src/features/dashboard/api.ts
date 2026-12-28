@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { api } from '@/shared/lib/api';
+import { MOCK_ENABLED } from '@/shared/config/mock';
 import type { ScheduleRule } from '@/shared/schedule-engine';
 import type { PlaylistLike } from '@/shared/lib/schedule-adapt';
 
@@ -61,7 +62,7 @@ export interface ScheduleDefaultsResult {
 
 /** Lịch phát (đủ trường nghiệp vụ cho engine) + nội dung mặc định theo đơn vị. */
 export async function fetchSchedulesAndDefaults(signal?: AbortSignal): Promise<ScheduleDefaultsResult> {
-  const parsed = schedulesResponseSchema.parse(await api.get<unknown>('/schedules', { signal }));
+  const parsed = schedulesResponseSchema.parse(await api.get<unknown>(MOCK_ENABLED ? '/schedules' : '/schedules?live=1', { signal }));
   const defaults = new Map<string, { playlistId: string | null; text: string | null }>();
   for (const [unitId, entry] of Object.entries(parsed.defaultContent)) {
     defaults.set(unitId, { playlistId: entry.playlistId, text: entry.text });
@@ -83,7 +84,7 @@ const dashboardPlaylistSchema = z.object({
 export type DashboardPlaylistDto = z.infer<typeof dashboardPlaylistSchema>['playlists'][number];
 
 export async function fetchDashboardPlaylists(signal?: AbortSignal): Promise<DashboardPlaylistDto[]> {
-  return dashboardPlaylistSchema.parse(await api.get<unknown>('/playlists', { signal })).playlists;
+  return dashboardPlaylistSchema.parse(await api.get<unknown>(MOCK_ENABLED ? '/playlists' : '/playlists?live=1', { signal })).playlists;
 }
 
 /** Re-export kiểu playlist cho feature Dashboard. */

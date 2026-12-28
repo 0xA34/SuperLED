@@ -7,12 +7,12 @@ Bộ quản lý trình chiếu theo SRS 1.2 dành cho Web Admin, máy chủ Go v
 | Thư mục | Phần việc | Điểm bắt đầu |
 |---|---|---|
 | `android/` | Player trên Box, phát ngoại tuyến, đồng bộ và điều khiển từ xa | Mở thư mục này bằng Android Studio. Mã Java ở `app/src/main/java/`. |
-| `web/` | Giao diện quản trị trên trình duyệt | Sửa `index.html`, `app.css`, `app.js`. Chạy `npm ci` rồi `npm run build` trong thư mục này để tạo `web/dist/`. |
+| `frontend/` | Giao diện React/TypeScript quản trị trên trình duyệt | Chạy `npm ci`, `npm run dev` để phát triển; `npm run bundle` để build và chép giao diện vào server. |
 | `server/` | API Go, PostgreSQL, FFmpeg, phân quyền và ghép Box | Chạy `go test -mod=vendor ./...` trong thư mục này. Cấu trúc dữ liệu ở `schema.sql`. |
 
 Cả nhóm dùng chung một kho Git. Đưa cấu trúc này lên nhánh chính trước. Khi nhận công việc, mỗi thành viên tạo nhánh từ cùng mốc đó. README, SRS, biên bản nghiệm thu, Docker Compose và các lệnh chạy toàn hệ thống nằm ở thư mục gốc.
 
-Web và Android gọi API của `server/`. Khi thử giao diện cùng máy chủ Go ngay trên máy phát triển, chạy `npm run bundle` trong `web/`, rồi biên dịch hoặc chạy lại Go. Lệnh này tạo `server/ui_dist/`, bộ giao diện được nhúng vào chương trình Go. Docker Compose tự build giao diện từ `web/` khi chạy với `--build`.
+Frontend và Android gọi API của `server/`. Khi phát triển, chạy server ở cổng 8879 rồi `npm run dev` trong `frontend/`; Vite chuyển tiếp `/api` tới server. Khi chạy giao diện qua Go, chạy `npm run bundle` trong `frontend/`, rồi biên dịch hoặc chạy lại Go. Lệnh này cập nhật `server/ui_dist/`, bộ giao diện được nhúng vào chương trình Go. Docker Compose tự build giao diện từ `frontend/` khi chạy với `--build`. Xem [bảng API đã nối và giới hạn backend](frontend/docs/backend-integration.md).
 
 ## Chạy lần đầu trên Windows
 

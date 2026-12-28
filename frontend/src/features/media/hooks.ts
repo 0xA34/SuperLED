@@ -3,6 +3,7 @@ import { deleteMedia, fetchMedia, fetchMediaPage, fetchMediaDetail, updateMediaE
 import { toast } from '@/shared/ui/toast-store';
 import { t } from '@/shared/i18n';
 import type { MediaDto } from './types';
+import { invalidateBackendPlans } from '@/shared/lib/plan-queries';
 
 function hasActiveJobs(data: MediaListResult | undefined): boolean {
   if (!data) return false;
@@ -49,6 +50,7 @@ export function useUpdateExpiryMutation() {
       updateMediaExpiry(mediaId, startAt, endAt),
     onSuccess: () => {
       toast.ok(t('media.detail.expiry.saved'));
+      invalidateBackendPlans(qc);
       void qc.invalidateQueries({ queryKey: ['media'] });
     },
     onError: (err: Error) => toast.error(t('toast.error'), err.message),
@@ -60,6 +62,7 @@ export function useDeleteMediaMutation() {
   return useMutation({
     mutationFn: (mediaId: string) => deleteMedia(mediaId),
     onSuccess: (res) => {
+      invalidateBackendPlans(qc);
       if (res.physicalDeleteDelayed) toast.warn(t('media.delete.success'), t('media.delete.successDelayed'));
       else toast.ok(t('media.delete.success'));
       void qc.invalidateQueries({ queryKey: ['media'] });

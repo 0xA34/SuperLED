@@ -10,6 +10,7 @@ export const playlistItemSchema = z.object({
 export type PlaylistItemDto = z.infer<typeof playlistItemSchema>;
 
 export const playlistSchema = z.object({
+  revision: z.number().int().nonnegative().optional(),
   id: z.string(),
   unitId: z.string(),
   name: z.string(),
@@ -51,6 +52,7 @@ export interface PlaylistItemInput {
 }
 
 export interface PlaylistInput {
+  revision?: number;
   unitId?: string;
   name: string;
   description?: string | null;

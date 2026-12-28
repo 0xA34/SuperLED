@@ -6,5 +6,6 @@
 local.properties
 node_modules/
 data/
-web/dist/
+frontend/dist/
+frontend/*.tsbuildinfo
 .idea/

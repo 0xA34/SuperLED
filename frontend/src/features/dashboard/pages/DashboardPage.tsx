@@ -14,7 +14,8 @@ import { formatTime } from '@/shared/lib/datetime';
 import { DEVICE_SCAN_INTERVAL_MS } from '@/shared/config/realtime';
 import { useDevicesQuery } from '@/features/devices/hooks';
 import { useMediaQuery } from '@/features/media/hooks';
-import { usePendingPairingsQuery } from '@/features/pairing/hooks';
+import { usePendingPairingsQuery, useBackendPendingCount } from '@/features/pairing/hooks';
+import { MOCK_ENABLED } from '@/shared/config/mock';
 import { useOpenIncidentsQuery, useSchedulesForEngineQuery, useDashboardPlaylistsQuery } from '../hooks';
 import { aggregateDashboard } from '../aggregate';
 import { joinPlaylistsWithMedia } from '@/shared/lib/schedule-adapt';
@@ -40,7 +41,8 @@ export default function DashboardPage() {
 
   const devicesQ = useDevicesQuery();
   const mediaQ = useMediaQuery();
-  const pendingQ = usePendingPairingsQuery(pairPerm.allowed);
+  const pendingQ = usePendingPairingsQuery(pairPerm.allowed && MOCK_ENABLED);
+  const backendPending = useBackendPendingCount(pairPerm.allowed);
   const incidentsQ = useOpenIncidentsQuery();
   const schedulesQ = useSchedulesForEngineQuery();
   const playlistsQ = useDashboardPlaylistsQuery();
@@ -68,7 +70,7 @@ export default function DashboardPage() {
   }, [devicesQ.data, mediaQ.data, schedulesQ.data, playlistsQ.data, scope.units, scope.visibleUnitIds, now]);
 
   const unitName = (unitId: string): string => scope.units.find((u) => u.id === unitId)?.name ?? unitId;
-  const pendingCount = pairPerm.allowed ? (pendingQ.data ?? []).length : 0;
+  const pendingCount = pairPerm.allowed ? MOCK_ENABLED ? (pendingQ.data ?? []).length : backendPending.data?.count ?? 0 : 0;
   const updatedAt = devicesQ.dataUpdatedAt ? formatTime(devicesQ.dataUpdatedAt, scope.timezone, true) : null;
   const mediaCountInScope = agg?.mediaCount ?? 0;
 
@@ -78,7 +80,7 @@ export default function DashboardPage() {
     void incidentsQ.refetch();
     void schedulesQ.refetch();
     void playlistsQ.refetch();
-    if (pairPerm.allowed) void pendingQ.refetch();
+    if (pairPerm.allowed) { if (MOCK_ENABLED) void pendingQ.refetch(); else void backendPending.refetch(); }
     setTick((x) => x + 1);
   };
   const refreshing = devicesQ.isFetching || mediaQ.isFetching || incidentsQ.isFetching;

@@ -22,6 +22,8 @@ import { ScheduleTimelineView } from '../components/ScheduleTimelineView';
 import { SchedulePreviewView } from '../components/SchedulePreviewView';
 import { ScheduleFormDrawer } from '../components/ScheduleFormDrawer';
 import { DefaultContentPanel } from '../components/DefaultContentPanel';
+import { BackendPlanTools } from '../components/BackendPlanTools';
+import { MOCK_ENABLED } from '@/shared/config/mock';
 import { toRule } from '../logic';
 import type { ScheduleDto } from '../types';
 import { IconPlus, IconRefreshCw } from '@/shared/ui/icons/actions';
@@ -309,7 +311,7 @@ export default function SchedulesPage() {
             </TabsContent>
           </Tabs>
 
-          {effectiveUnitId ? (
+          {effectiveUnitId && !MOCK_ENABLED ? <BackendPlanTools key={effectiveUnitId} unitId={effectiveUnitId} timezone={unitTimezone} canManage={canManage && user?.role !== 'OPERATOR'} /> : effectiveUnitId ? (
             <DefaultContentPanel
               unitId={effectiveUnitId}
               unitName={unitName}
