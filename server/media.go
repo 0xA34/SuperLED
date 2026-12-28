@@ -190,6 +190,15 @@ func registerMedia(m *http.ServeMux) {
 		if e = lock(tx, z); e != nil {
 			return e
 		}
+		if p.Archive {
+			draft, _, _, _, _, err := currentDraft(tx, z)
+			if err != nil {
+				return err
+			}
+			if planUsesMedia(draft, mid) {
+				return problem{409, "Tệp còn được bản nháp sử dụng. Hãy gỡ hoặc thay tệp trong playlist và nội dung mặc định, lưu bản nháp rồi xóa lại."}
+			}
+		}
 		res, e := tx.Exec("UPDATE media SET tag=$3,valid_from=$4,valid_until=$5,archived=$6 WHERE id=$1 AND unit=$2", mid, z, p.Tag, p.From, p.Until, p.Archive)
 		if e != nil {
 			return e

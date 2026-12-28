@@ -173,10 +173,54 @@ func validate(z string, p Plan) error {
 func fileMeta(z, mid string) (File, error) {
 	var f File
 	e := db.QueryRow("SELECT id,name,kind,sha,tag,bytes,valid_from,valid_until,seconds FROM media WHERE unit=$1 AND id=$2 AND state='ready' AND NOT archived", z, mid).Scan(&f.ID, &f.Name, &f.Kind, &f.SHA, &f.Tag, &f.Bytes, &f.ValidFrom, &f.ValidUntil, &f.Seconds)
-	if e != nil {
+	if e == sql.ErrNoRows {
 		return f, bad("Media chưa sẵn sàng hoặc ngoài đơn vị.")
 	}
-	return f, nil
+	return f, e
+}
+
+// A draft can contain references archived after its last save. Let unrelated
+// edits and incremental repairs proceed, but never add an unavailable reference.
+// Publishing still requires a complete, valid snapshot.
+func validateDraft(z string, previous, next Plan) error {
+	if e := validate(z, next); e != nil {
+		return e
+	}
+	previousItems := map[string]map[string]bool{}
+	for _, list := range previous.Lists {
+		previousItems[list.ID] = map[string]bool{}
+		for _, item := range list.Items {
+			previousItems[list.ID][item.Media] = true
+		}
+	}
+	for _, list := range next.Lists {
+		for _, item := range list.Items {
+			if !previousItems[list.ID][item.Media] {
+				if _, e := fileMeta(z, item.Media); e != nil {
+					return e
+				}
+			}
+		}
+	}
+	if next.Fallback != "" && next.Fallback != previous.Fallback {
+		_, e := fileMeta(z, next.Fallback)
+		return e
+	}
+	return nil
+}
+
+func planUsesMedia(p Plan, mid string) bool {
+	if p.Fallback == mid {
+		return true
+	}
+	for _, list := range p.Lists {
+		for _, item := range list.Items {
+			if item.Media == mid {
+				return true
+			}
+		}
+	}
+	return false
 }
 func snapshot(z string, p Plan) (Manifest, error) {
 	c, e := cfg(z)
@@ -310,7 +354,7 @@ func planAction(w http.ResponseWriter, r *http.Request, u User, z string) error 
 		if !restrictedEdit(u, p, input.Body) {
 			return denied()
 		}
-		if _, e = snapshot(z, input.Body); e != nil {
+		if e = validateDraft(z, p, input.Body); e != nil {
 			return e
 		}
 		_, e = tx.Exec("INSERT INTO drafts(unit,rev,body,author) VALUES($1,$2,$3,$4) ON CONFLICT(unit) DO UPDATE SET rev=excluded.rev,body=excluded.body,author=excluded.author,approved='',reason='',fingerprint=''", z, rev+1, jsonstr(input.Body), u.ID)
