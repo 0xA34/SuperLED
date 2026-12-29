@@ -195,6 +195,26 @@ func TestWorkflowPostgres(t *testing.T) {
 	notice := expect(200, "POST", "/api/notices?unit=A", alice, M{"Box": box, "Media": "fileA", "Until": time.Now().Add(time.Minute).UnixMilli()})
 	expect(200, "GET", "/api/box/notice", tok, nil)
 	expect(200, "DELETE", "/api/notices/"+fmt.Sprint(notice["id"])+"?unit=A", alice, nil)
+	run("INSERT INTO users(id,login,password,role,unit) VALUES('sup','sup',$1,'super','A')", string(pw))
+	run("INSERT INTO sessions VALUES('sup','sup',now()+interval '1 day')")
+	sup := token("sup")
+	expect(404, "PUT", "/api/config?unit=X", sup, a)
+	expect(404, "DELETE", "/api/units/X", sup, nil)
+	db.QueryRow("SELECT count(*) FROM audit WHERE unit='X'").Scan(&count)
+	if count != 0 {
+		t.Fatal("audit for unknown unit")
+	}
+	account := M{"Login": "carol", "Password": "integration-password", "Role": "operator"}
+	expect(404, "POST", "/api/users?unit=X", sup, account)
+	expect(200, "POST", "/api/users?unit=A", sup, account)
+	if got := expect(400, "POST", "/api/users?unit=A", sup, account); got["error"] != "Tên đăng nhập đã được dùng." {
+		t.Fatal(got)
+	}
+	zone, _ := time.LoadLocation(a.Zone)
+	a.From = time.Now().In(zone).Add(2 * time.Hour).Format("15:04")
+	a.To = time.Now().In(zone).Add(3 * time.Hour).Format("15:04")
+	expect(200, "PUT", "/api/config?unit=A", alice, a)
+	expect(409, "GET", "/api/box/file/newFile", tok, nil)
 	expect(200, "POST", "/api/devices/"+box+"/revoke?unit=A", alice, nil)
 	expect(401, "POST", "/api/box/beat", tok, M{})
 	run("UPDATE users SET disabled=true WHERE id='alice'")

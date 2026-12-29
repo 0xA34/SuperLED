@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"github.com/lib/pq"
 	"golang.org/x/crypto/bcrypt"
 	"net/http"
@@ -86,9 +87,12 @@ func registerAdmin(m *http.ServeMux) {
 		if v == "main" {
 			return bad("Đơn vị gốc đang được sử dụng.")
 		}
-		_, e := db.Exec("DELETE FROM units WHERE id=$1", v)
+		res, e := db.Exec("DELETE FROM units WHERE id=$1", v)
 		if e != nil {
 			return bad("Đơn vị còn tài khoản, dữ liệu hoặc thiết bị liên kết.")
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			return missing()
 		}
 		return statusOK(w)
 	})))
@@ -121,9 +125,12 @@ func registerAdmin(m *http.ServeMux) {
 		if e = lock(tx, z); e != nil {
 			return e
 		}
-		_, e = tx.Exec("UPDATE units SET config=$1 WHERE id=$2", jsonstr(c), z)
+		res, e := tx.Exec("UPDATE units SET config=$1 WHERE id=$2", jsonstr(c), z)
 		if e != nil {
 			return e
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			return missing()
 		}
 		_, e = tx.Exec("UPDATE drafts SET approved='',rev=rev+1,author=$2 WHERE unit=$1", z, u.ID)
 		if e != nil {
@@ -225,8 +232,15 @@ func saveUser(w http.ResponseWriter, r *http.Request, u User, z string) error {
 			_, e = tx.Exec("DELETE FROM sessions WHERE owner_id=$1", p.ID)
 		}
 	}
+	var pe *pq.Error
+	if errors.As(e, &pe) && pe.Code == "23505" {
+		return bad("Tên đăng nhập đã được dùng.")
+	}
+	if errors.As(e, &pe) && pe.Code == "23503" {
+		return missing()
+	}
 	if e != nil {
-		return bad("Không thể lưu. Kiểm tra tên đăng nhập trùng.")
+		return e
 	}
 	if e = tx.Commit(); e != nil {
 		return e

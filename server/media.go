@@ -232,6 +232,10 @@ func streamMedia(w http.ResponseWriter, r *http.Request, box, z string) error {
 	if e != nil {
 		return e
 	}
+	loc, _ := time.LoadLocation(c.Zone)
+	if !windowOpen(c, time.Now().In(loc)) {
+		return problem{409, "Ngoài khung giờ tải."}
+	}
 	f, e := os.Open(playFile(mid, kind))
 	if e != nil {
 		return e
@@ -254,7 +258,6 @@ func streamMedia(w http.ResponseWriter, r *http.Request, box, z string) error {
 	buf := make([]byte, 16*1024)
 	for {
 		start := time.Now()
-		loc, _ := time.LoadLocation(c.Zone)
 		if !windowOpen(c, start.In(loc)) {
 			return nil
 		}
