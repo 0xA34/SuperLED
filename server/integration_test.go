@@ -210,6 +210,35 @@ func TestWorkflowPostgres(t *testing.T) {
 	if got := expect(400, "POST", "/api/users?unit=A", sup, account); got["error"] != "Tên đăng nhập đã được dùng." {
 		t.Fatal(got)
 	}
+	storage = t.TempDir()
+	os.Mkdir(mediaPath("newFile", ""), 0700)
+	os.WriteFile(playFile("newFile", "image"), []byte("0123456789"), 0600)
+	run("UPDATE media SET sha='abc' WHERE id='newFile'")
+	for _, v := range []struct {
+		part, tag string
+		code      int
+		body      string
+	}{
+		{"", "", 200, "0123456789"},
+		{"bytes=4-", "", 206, "456789"},
+		{"bytes=4-", `"abc"`, 206, "456789"},
+		{"bytes=4-", `"old"`, 200, "0123456789"},
+		{"bytes=10-", "", 416, ""},
+	} {
+		r := httptest.NewRequest("GET", "/api/box/file/newFile", nil)
+		r.Header.Set("Authorization", "Bearer "+tok)
+		if v.part != "" {
+			r.Header.Set("Range", v.part)
+		}
+		if v.tag != "" {
+			r.Header.Set("If-Range", v.tag)
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != v.code || (v.body != "" && w.Body.String() != v.body) {
+			t.Fatalf("range %q %q got %d %q", v.part, v.tag, w.Code, w.Body.String())
+		}
+	}
 	zone, _ := time.LoadLocation(a.Zone)
 	a.From = time.Now().In(zone).Add(2 * time.Hour).Format("15:04")
 	a.To = time.Now().In(zone).Add(3 * time.Hour).Format("15:04")
