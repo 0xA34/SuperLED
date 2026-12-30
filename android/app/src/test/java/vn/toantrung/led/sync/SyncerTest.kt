@@ -2,6 +2,7 @@ package vn.toantrung.led.sync
 
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -20,6 +21,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
 import vn.toantrung.led.cache.MediaCache
 import vn.toantrung.led.network.ApiResult
+import vn.toantrung.led.network.DeviceApi
 import vn.toantrung.led.protocol.FakeClock
 import vn.toantrung.led.protocol.Manifest
 import vn.toantrung.led.protocol.Notice
@@ -235,6 +237,62 @@ class SyncerTest {
             listOf(NoticeAck("b", NoticeState.RECEIVED), NoticeAck("a", NoticeState.ENDED)),
             store.pendingAcks(),
         )
+    }
+
+    @Test
+    fun noticeWaitingForTheWindowDoesNotHoldBackAReadySchedule() = runTest {
+        api.manifest = ApiResult.Ok(manifest(1, "a"))
+        val s = syncer()
+        s.run()
+        // Version 2 plays the file already on disk; only the notice needs a download.
+        api.manifest = ApiResult.Ok(manifest(2, "a", config = BoxConfig(zone = "UTC", from = "01:00", to = "05:00")))
+        val n = Notice("n1", until = at(26), file = api.serve("nf", "notice".toByteArray()))
+        api.notice = ApiResult.Ok(n)
+
+        assertEquals(SyncResult.Window, s.run())
+
+        assertEquals(2L, s.active.value?.version)
+        assertNull(s.notice.value)
+        assertEquals(SyncStatus.WINDOW, s.status.value)
+
+        clock.now = at(25) // 01:00 the next day
+        assertEquals(SyncResult.Done, s.run())
+        assertEquals(n, s.notice.value)
+    }
+
+    @Test
+    fun brokenNoticeFileDoesNotHoldBackTheScheduleAndIsStillReported() = runTest {
+        api.manifest = ApiResult.Ok(manifest(1, "a"))
+        val s = syncer()
+        s.run()
+        api.manifest = ApiResult.Ok(manifest(2, "b"))
+        api.notice = ApiResult.Ok(Notice("n1", until = at(13), file = api.serve("nf", "notice".toByteArray())))
+        api.bodies["nf"] = "nOtice".toByteArray() // right size, wrong SHA-256
+
+        val r = s.run()
+
+        assertEquals(2L, s.active.value?.version)
+        assertNull(s.notice.value)
+        assertEquals(SyncResult.Failed("Sai SHA-256 nf.mp4"), r)
+        assertEquals(SyncStatus.ERROR, s.status.value)
+        assertEquals("Sai SHA-256 nf.mp4", s.error.value)
+    }
+
+    @Test
+    fun revokedWhileFetchingTheNoticeStopsThePass() = runTest {
+        api.manifest = ApiResult.Ok(manifest(1, "a"))
+        api.notice = ApiResult.Ok(Notice("n1", until = at(13), file = api.serve("nf", "notice".toByteArray())))
+        val asked = mutableListOf<String>()
+        val revoking = object : DeviceApi by api {
+            override suspend fun <T> file(id: String, consume: (InputStream) -> T): ApiResult<T> {
+                asked += id
+                return ApiResult.Revoked
+            }
+        }
+
+        assertEquals(SyncResult.Revoked, Syncer(revoking, store, cache, clock).run())
+
+        assertEquals(listOf("nf"), asked)
     }
 
     @Test

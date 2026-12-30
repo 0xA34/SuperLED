@@ -36,7 +36,7 @@ class DownloadWindowTest {
 
     @Test
     fun usesTheUnitZone() {
-        // 20:00 UTC is 03:00 next day in Ho Chi Minh City.
+        // 20:00 UTC is 04:00 next day in Ho Chi Minh City, which was UTC+8 in 1970.
         val c = Config(zone = "Asia/Ho_Chi_Minh", from = "01:00", to = "05:00")
         assertTrue(DownloadWindow.isOpen(c, at(20)))
         assertFalse(DownloadWindow.isOpen(c, at(2)))
