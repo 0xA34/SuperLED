@@ -82,15 +82,24 @@ class Syncer(
         }
         cache.clean(keep)
 
+        // A notice that cannot be downloaded yet must not hold back a schedule that can.
+        var noticeProblem: SyncResult? = null
         if (n != null && n.id != notice.value?.id) {
             store.noticeState(n.id, NoticeState.RECEIVED)
-            fetch(n.file, m.config)?.let { return it }
-            setNotice(n)
+            noticeProblem = fetch(n.file, m.config)
+            if (noticeProblem == SyncResult.Revoked) return noticeProblem
+            if (noticeProblem == null) setNotice(n)
         }
         val current = active.value
         if (current == null || m.version > current.version) {
             for (f in m.files.values) fetch(f, m.config)?.let { return it }
             if (store.activate(m, cache)) _active.value = m
+        }
+        // Set the status again: downloading the schedule has replaced it.
+        when (noticeProblem) {
+            null -> Unit
+            is SyncResult.Failed -> return failed(noticeProblem.message)
+            else -> return window()
         }
         _status.value = SyncStatus.READY
         _error.value = ""
