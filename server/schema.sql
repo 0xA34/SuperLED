@@ -46,3 +46,19 @@ CREATE TABLE IF NOT EXISTS events(box text REFERENCES devices, event_id text NOT
 CREATE TABLE IF NOT EXISTS audit(id bigserial PRIMARY KEY, actor text NOT NULL, unit text NOT NULL, action text NOT NULL, object text NOT NULL, created timestamptz DEFAULT now());
 CREATE TABLE IF NOT EXISTS incidents(id bigserial PRIMARY KEY, box text REFERENCES devices, cause text NOT NULL, opened timestamptz DEFAULT now(), closed timestamptz, sent boolean DEFAULT false, recovered boolean DEFAULT false);
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_incident ON incidents(box,cause) WHERE closed IS NULL;
+
+-- A Box may be in multiple groups, but never across units.
+CREATE TABLE IF NOT EXISTS screen_groups (
+ id text PRIMARY KEY, unit text NOT NULL REFERENCES units, name text NOT NULL,
+ rev bigint NOT NULL DEFAULT 1, UNIQUE(unit,id),
+ CHECK (char_length(btrim(name)) BETWEEN 1 AND 100)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS screen_groups_unit_name ON screen_groups(unit,lower(name));
+CREATE UNIQUE INDEX IF NOT EXISTS devices_unit_id ON devices(unit,id);
+CREATE TABLE IF NOT EXISTS screen_group_members (
+ unit text NOT NULL, group_id text NOT NULL, box text NOT NULL,
+ PRIMARY KEY(group_id,box),
+ FOREIGN KEY(unit,group_id) REFERENCES screen_groups(unit,id) ON DELETE CASCADE,
+ FOREIGN KEY(unit,box) REFERENCES devices(unit,id)
+);
+CREATE INDEX IF NOT EXISTS screen_group_members_box ON screen_group_members(unit,box);

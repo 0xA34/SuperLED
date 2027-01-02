@@ -9,6 +9,7 @@ export function toRule(s: ScheduleDto): ScheduleRule {
     id: s.id,
     unitId: s.unitId,
     scope: s.scope,
+    ...(s.scope === 'group' ? { groupId: s.groupId, groupDeviceIds: s.groupDeviceIds } : {}),
     deviceId: s.deviceId,
     title: s.title,
     priority: s.priority,
@@ -27,6 +28,7 @@ export function toRuleFromForm(f: ScheduleFormValues): ScheduleRule {
     id: '__candidate__',
     unitId: f.unitId,
     scope: f.scope,
+    ...(f.scope === 'group' ? { groupId: f.groupId, groupDeviceIds: f.groupDeviceIds } : {}),
     deviceId: f.scope === 'device' ? f.deviceId : null,
     title: f.title,
     priority: f.priority,
@@ -47,6 +49,7 @@ export function toFormValues(s: ScheduleDto): ScheduleFormValues {
     unitId: s.unitId,
     title: s.title,
     scope: s.scope,
+    ...(s.scope === 'group' ? { groupId: s.groupId, groupDeviceIds: s.groupDeviceIds } : {}),
     deviceId: s.deviceId,
     priority: s.priority,
     days: [...s.days],
@@ -84,6 +87,7 @@ export function fieldErrorsFromValidation(values: ScheduleFormValues): Record<st
   const result = validateSchedule({
     unitId: values.unitId,
     scope: values.scope,
+    ...(values.scope === 'group' ? { groupId: values.groupId, groupDeviceIds: values.groupDeviceIds } : {}),
     deviceId: values.deviceId,
     title: values.title,
     priority: values.priority,
@@ -119,7 +123,7 @@ export function fieldErrorsFromValidation(values: ScheduleFormValues): Record<st
         map.playlistId = issue.key;
         break;
       case 'SCOPE_DEVICE_REQUIRED':
-        map.deviceId = issue.key;
+        map[values.scope === 'group' ? 'groupId' : 'deviceId'] = issue.key;
         break;
       case 'UNIT_REQUIRED':
         map.unitId = issue.key;

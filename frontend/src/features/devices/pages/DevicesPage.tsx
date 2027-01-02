@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/ui/Tabs';
+import { ScreenGroups } from '../components/ScreenGroups';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Page, PageHeader, FilterChip } from '@/shared/ui/Page';
 import { DataTable } from '@/shared/ui/DataTable';
@@ -23,6 +26,7 @@ import { IconInfo } from '@/shared/ui/icons/status';
 
 /** FE-02 · BE-06 — Danh sách thiết bị theo phạm vi, tự cập nhật trạng thái kết nối. */
 export default function DevicesPage() {
+  const client = useQueryClient();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const user = useSessionStore((s) => s.user);
@@ -67,11 +71,13 @@ export default function DevicesPage() {
       <PageHeader
         title={t('devices.title')}
         srs="FE-02 · BE-06"
-        description={t('devices.subtitle', { scope: scope.scopeLabel })}
+        description={params.get('tab') === 'groups'
+          ? 'Gom các màn hình cùng đơn vị để dùng chung playlist và lịch phát. Một màn hình có thể thuộc nhiều nhóm.'
+          : t('devices.subtitle', { scope: scope.scopeLabel })}
         actions={
           <>
             {updatedAt ? <span className="text-2xs text-ink-3 tnum">{t('devices.updatedAt', { time: updatedAt })}</span> : null}
-            <Button size="sm" variant="secondary" iconLeft={<IconRefresh width={14} height={14} />} loading={query.isFetching && !query.isLoading} onClick={() => void query.refetch()}>
+            <Button size="sm" variant="secondary" iconLeft={<IconRefresh width={14} height={14} />} loading={query.isFetching && !query.isLoading} onClick={() => { void query.refetch(); void client.invalidateQueries({ queryKey: ['screen-groups'] }); }}>
               {t('devices.refresh')}
             </Button>
             <Button
@@ -106,65 +112,83 @@ export default function DevicesPage() {
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <DeviceFilters filter={filter} onChange={setFilter} units={unitOptions} />
-        <div className="flex items-center gap-1.5" role="group" aria-label="Tóm tắt trạng thái">
-          <FilterChip active={false} onClick={() => setFilter({ ...filter, status: 'online' })} count={onlineCount}>
-            {t('status.online')}
-          </FilterChip>
-          <FilterChip active={false} onClick={() => setFilter({ ...filter, status: 'offline' })} count={offlineCount}>
-            {t('status.offline')}
-          </FilterChip>
-        </div>
-      </div>
+      <Tabs value={params.get('tab') === 'groups' ? 'groups' : 'devices'} onValueChange={tab => {
+        const next = new URLSearchParams(params);
+        if (tab === 'groups') next.set('tab', tab);
+        else next.delete('tab');
+        setParams(next, { replace: true });
+      }}>
+        <TabsList label="Quản lý thiết bị">
+          <TabsTrigger value="devices" count={devicesInScope.length}>Thiết bị</TabsTrigger>
+          <TabsTrigger value="groups">Nhóm màn hình</TabsTrigger>
+        </TabsList>
+        <TabsContent value="groups" className="mt-4">
+          {query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> :
+            query.isLoading ? <p role="status">Đang tải thiết bị…</p> : <ScreenGroups devices={devicesInScope} />}
+        </TabsContent>
+        <TabsContent value="devices" className="mt-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <DeviceFilters filter={filter} onChange={setFilter} units={unitOptions} />
+            <div className="flex items-center gap-1.5" role="group" aria-label="Tóm tắt trạng thái">
+              <FilterChip active={false} onClick={() => setFilter({ ...filter, status: 'online' })} count={onlineCount}>
+                {t('status.online')}
+              </FilterChip>
+              <FilterChip active={false} onClick={() => setFilter({ ...filter, status: 'offline' })} count={offlineCount}>
+                {t('status.offline')}
+              </FilterChip>
+            </div>
+          </div>
 
-      {query.error ? (
-        <ErrorState onRetry={() => void query.refetch()} description={query.error instanceof Error ? query.error.message : undefined} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={filtered}
-          rowKey={(d) => d.id}
-          loading={query.isLoading}
-          error={query.error}
-          onRetry={() => void query.refetch()}
-          onRowClick={(d) => openDevice(d.id)}
-          paginate
-          defaultPageSize={15}
-          caption={t('devices.title')}
-          empty={
-            devicesInScope.length === 0 ? (
-              <EmptyState
-                icon={<IconMonitor width={20} height={20} />}
-                title={t('devices.empty.title')}
-                description={t('devices.empty.description')}
-                action={
-                  pairPerm.allowed ? (
-                    <Button size="sm" variant="primary" onClick={() => navigate('/devices/pair')}>
-                      {t('devices.empty.action')}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            ) : (
-              <EmptyState
-                compact
-                title={t('devices.empty.filtered')}
-                action={
-                  <Button size="sm" variant="secondary" onClick={() => setFilter(EMPTY_FILTER)}>
-                    {t('devices.empty.clear')}
-                  </Button>
-                }
-              />
-            )
-          }
-        />
-      )}
+          {query.error ? (
+            <ErrorState onRetry={() => void query.refetch()} description={query.error instanceof Error ? query.error.message : undefined} />
+          ) : (
+            <DataTable
+              columns={columns}
+              rows={filtered}
+              rowKey={(d) => d.id}
+              loading={query.isLoading}
+              error={query.error}
+              onRetry={() => void query.refetch()}
+              onRowClick={(d) => openDevice(d.id)}
+              paginate
+              defaultPageSize={15}
+              caption={t('devices.title')}
+              empty={
+                devicesInScope.length === 0 ? (
+                  <EmptyState
+                    icon={<IconMonitor width={20} height={20} />}
+                    title={t('devices.empty.title')}
+                    description={t('devices.empty.description')}
+                    action={
+                      pairPerm.allowed ? (
+                        <Button size="sm" variant="primary" onClick={() => navigate('/devices/pair')}>
+                          {t('devices.empty.action')}
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    compact
+                    title={t('devices.empty.filtered')}
+                    action={
+                      <Button size="sm" variant="secondary" onClick={() => setFilter(EMPTY_FILTER)}>
+                        {t('devices.empty.clear')}
+                      </Button>
+                    }
+                  />
+                )
+              }
+            />
+          )}
 
-      <p className="flex items-center gap-1.5 text-2xs text-ink-3">
-        <IconRefreshCw width={11} height={11} aria-hidden="true" />
-        {t('devices.realtime.note', { sec: DEVICE_SCAN_INTERVAL_MS / 1000, offline: OFFLINE_AFTER_MS / 1000 })}
-      </p>
+          <p className="flex items-center gap-1.5 text-2xs text-ink-3">
+            <IconRefreshCw width={11} height={11} aria-hidden="true" />
+            {t('devices.realtime.note', { sec: DEVICE_SCAN_INTERVAL_MS / 1000, offline: OFFLINE_AFTER_MS / 1000 })}
+          </p>
+
+        </TabsContent>
+      </Tabs>
 
       <DeviceDetailDrawer deviceId={focusId} onClose={() => openDevice(null)} />
     </Page>

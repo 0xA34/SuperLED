@@ -49,7 +49,9 @@ export function ScheduleWeekView({
   todayKey: string;
 }) {
   const rules = useMemo(() => schedules.filter((s) => s.unitId === unitId).map(toRule), [schedules, unitId]);
-  const titleById = useMemo(() => new Map(schedules.map((s) => [s.id, s.title] as const)), [schedules]);
+  const titleById = useMemo(() => new Map(schedules.map((s) => [
+    s.id, s.scope === 'group' && s.groupName ? s.title + ' · ' + s.groupName : s.title,
+  ] as const)), [schedules]);
   const ruleById = useMemo(() => new Map(rules.map((r) => [r.id, r] as const)), [rules]);
 
   const weekKeys = useMemo(() => Array.from({ length: 7 }, (_, i) => shiftKey(mondayKey, i)), [mondayKey]);
@@ -178,11 +180,13 @@ export function ScheduleWeekView({
                                   title={`${titleById.get(id) ?? id} · ${timeRangeLabel(r.startMin, r.endMin)} · ${t(`schedules.priority.${r.priority}`)}`}
                                   className={cx(
                                     'rounded-xs border px-1 py-0.5 text-[10px] leading-tight',
-                                    r.scope === 'device'
-                                      ? 'border-accent-line bg-accent-soft text-accent-text'
-                                      : r.priority === 'HIGH'
-                                        ? 'border-warn-line bg-warn-bg text-warn-fg'
-                                        : 'border-info-line bg-info-bg text-info-fg',
+                                    r.scope === 'group'
+                                      ? 'border-ok-line bg-ok-bg text-ok-fg'
+                                      : r.scope === 'device'
+                                        ? 'border-accent-line bg-accent-soft text-accent-text'
+                                        : r.priority === 'HIGH'
+                                          ? 'border-warn-line bg-warn-bg text-warn-fg'
+                                          : 'border-info-line bg-info-bg text-info-fg',
                                   )}
                                 >
                                   <span className="block truncate font-semibold">{titleById.get(id) ?? id}</span>
@@ -216,6 +220,7 @@ export function ScheduleWeekView({
         <span className="font-medium text-ink-2">{t('schedules.week.legend')}:</span>
         <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2 w-2 rounded-xs border border-info-line bg-info-bg" /> {t('schedules.week.unitRow')}</span>
         <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2 w-2 rounded-xs border border-accent-line bg-accent-soft" /> {t('schedules.list.deviceScope')}</span>
+        <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2 w-2 rounded-xs border border-ok-line bg-ok-bg" /> Nhóm màn hình</span>
         <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2 w-2 rounded-xs border border-warn-line bg-warn-bg" /> {t('schedules.priority.HIGH')}</span>
         <span className="inline-flex items-center gap-1"><IconTriangleAlert width={11} height={11} /> {t('schedules.week.conflict')}</span>
       </div>

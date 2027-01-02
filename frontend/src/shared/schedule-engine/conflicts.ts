@@ -48,11 +48,13 @@ function intervalsOverlap(aStart: number, aLen: number, bStart: number, bLen: nu
   return Math.max(lA, lB) < Math.min(rA, rB);
 }
 
-/** Cùng phạm vi? (unit–unit khớp nhau; device–device khớp khi cùng deviceId) */
+// A group targets each of its members like a device-specific schedule.
 export function sameScope(a: ScheduleRule, b: ScheduleRule): boolean {
-  if (a.scope !== b.scope) return false;
-  if (a.scope === 'unit') return true;
-  return !!a.deviceId && a.deviceId === b.deviceId;
+  if (a.scope === 'unit' || b.scope === 'unit') return a.scope === b.scope;
+  if (a.scope === 'device' && b.scope === 'device') return !!a.deviceId && a.deviceId === b.deviceId;
+  const targets = (r: ScheduleRule) => r.scope === 'group' ? r.groupDeviceIds ?? [] : r.deviceId ? [r.deviceId] : [];
+  const ids = new Set(targets(a));
+  return targets(b).some(id => ids.has(id));
 }
 
 /** Hai lịch có xung đột không (đã giả định enabled + cùng đơn vị + cùng priority)? */

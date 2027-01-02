@@ -31,7 +31,10 @@ export async function fetchOpenIncidents(signal?: AbortSignal): Promise<Incident
 const scheduleRuleSchema = z.object({
   id: z.string(),
   unitId: z.string(),
-  scope: z.enum(['device', 'unit']),
+  scope: z.enum(['device', 'unit', 'group']),
+  groupId: z.string().optional(),
+  groupName: z.string().optional(),
+  groupDeviceIds: z.array(z.string()).optional(),
   deviceId: z.string().nullable(),
   title: z.string(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']),

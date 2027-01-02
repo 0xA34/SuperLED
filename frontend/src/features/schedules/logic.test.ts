@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { computeDayTimeline, rulesForDevice } from '@/shared/schedule-engine';
 import { candidateConflicts, fieldErrorsFromValidation, toFormValues, toRule } from './logic';
 import type { ScheduleDto, ScheduleFormValues } from './types';
 
@@ -14,6 +15,35 @@ const form = (over: Partial<ScheduleFormValues> = {}): ScheduleFormValues => ({
 });
 
 describe('FE-04 · logic lịch phát', () => {
+  it('giữ nhóm khi mở lại lịch và yêu cầu chọn nhóm trước khi lưu', () => {
+    const group = mk({ scope: 'group', groupId: 'lobby', groupDeviceIds: ['a', 'b'] });
+    expect(toFormValues(group)).toMatchObject({ scope: 'group', groupId: 'lobby', groupDeviceIds: ['a', 'b'] });
+    expect(fieldErrorsFromValidation(form({ scope: 'group' }))).toHaveProperty('groupId');
+  });
+
+  it('chỉ báo trùng nếu hai nhóm hoặc lịch riêng cùng nhắm đến một Box', () => {
+    const candidate = form({ scope: 'group', groupId: 'lobby', groupDeviceIds: ['a', 'b'] });
+    const schedules = [
+      mk({ id: 'shared', scope: 'group', groupId: 'floor', groupDeviceIds: ['b', 'c'] }),
+      mk({ id: 'other', scope: 'group', groupId: 'stairs', groupDeviceIds: ['d'] }),
+      mk({ id: 'direct', scope: 'device', deviceId: 'a' }),
+      mk({ id: 'whole', scope: 'unit' }),
+    ];
+    expect(candidateConflicts(candidate, schedules, null).map(c => c.bId).sort()).toEqual(['direct', 'shared']);
+  });
+
+  it('lịch nhóm qua đêm ưu tiên hơn lịch đơn vị cùng mức, chỉ trên màn hình thành viên', () => {
+    const rules = [
+      toRule(mk({ id: 'whole', days: [2], startMin: 0, endMin: 180 })),
+      toRule(mk({ id: 'group', scope: 'group', groupId: 'lobby', groupDeviceIds: ['a'], days: [1], startMin: 1320, endMin: 120 })),
+    ];
+    const unitId = 'u-hcm-q1';
+    const timeline = (deviceId: string) => computeDayTimeline({ rules, deviceId, unitId, dateKey: '2026-12-29' });
+    expect(timeline('a')[0]).toMatchObject({ fromMin: 0, toMin: 120, winnerId: 'group', conflict: false });
+    expect(timeline('b')[0]?.winnerId).toBe('whole');
+    expect(rulesForDevice(rules, 'u-other', 'a')).toEqual([]);
+  });
+
   it('candidateConflicts: lịch ứng viên MEDIUM 11:00–14:00 thứ Tư trùng sch-5 & sch-6 (cùng đơn vị, cùng phạm vi)', () => {
     const schedules = [
       mk({ id: 'sch-5', days: [1, 2, 3, 4, 5, 6], startMin: 360, endMin: 720 }),

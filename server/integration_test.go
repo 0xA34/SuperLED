@@ -19,7 +19,10 @@ import (
 )
 
 // Uses a disposable schema in a dedicated PostgreSQL test database.
-func TestWorkflowPostgres(t *testing.T) {
+func setupTestPostgres(t *testing.T) {
+	t.Helper()
+	oldDB, oldSecret := db, secret
+	t.Cleanup(func() { db, secret = oldDB, oldSecret })
 	dsn := os.Getenv("LED_TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("set LED_TEST_DATABASE_URL for isolated PostgreSQL integration test")
@@ -28,12 +31,12 @@ func TestWorkflowPostgres(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	defer ctl.Close()
+	t.Cleanup(func() { ctl.Close() })
 	schema := "qa_" + id()
 	if _, e = ctl.Exec("CREATE SCHEMA " + schema); e != nil {
 		t.Fatal(e)
 	}
-	defer ctl.Exec("DROP SCHEMA " + schema + " CASCADE")
+	t.Cleanup(func() { ctl.Exec("DROP SCHEMA " + schema + " CASCADE") })
 	uri, e := url.Parse(dsn)
 	if e != nil {
 		t.Fatal(e)
@@ -45,12 +48,16 @@ func TestWorkflowPostgres(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	defer db.Close()
+	t.Cleanup(func() { db.Close() })
 	data, _ := assets.ReadFile("schema.sql")
 	if _, e = db.Exec(string(data)); e != nil {
 		t.Fatal(e)
 	}
 	secret = id() + id()
+}
+
+func TestWorkflowPostgres(t *testing.T) {
+	setupTestPostgres(t)
 	run := func(sqls string, args ...any) {
 		t.Helper()
 		if _, e := db.Exec(sqls, args...); e != nil {

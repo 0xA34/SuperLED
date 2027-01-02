@@ -7,7 +7,10 @@ export const scheduleSchema = z.object({
   id: z.string(),
   unitId: z.string(),
   title: z.string(),
-  scope: z.enum(['device', 'unit']),
+  scope: z.enum(['device', 'unit', 'group']),
+  groupId: z.string().optional(),
+  groupName: z.string().optional(),
+  groupDeviceIds: z.array(z.string()).optional(),
   deviceId: z.string().nullable(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']),
   days: z.array(z.number()),
@@ -43,7 +46,9 @@ export interface ScheduleFormValues {
   campaign?: string | null;
   unitId: string;
   title: string;
-  scope: 'device' | 'unit';
+  scope: 'device' | 'unit' | 'group';
+  groupId?: string;
+  groupDeviceIds?: string[];
   deviceId: string | null;
   priority: 'LOW' | 'MEDIUM' | 'HIGH';
   days: number[];

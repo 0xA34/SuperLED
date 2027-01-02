@@ -38,6 +38,7 @@ export function ruleAppliesToDevice(rule: ScheduleRule, ctx: Pick<ResolveContext
   if (rule.unitId !== ctx.unitId) return false;
   if (ctx.device.unitId !== ctx.unitId) return false;
   if (rule.scope === 'unit') return true;
+  if (rule.scope === 'group') return rule.groupDeviceIds?.includes(ctx.device.id) ?? false;
   return rule.deviceId === ctx.device.id;
 }
 
@@ -47,7 +48,7 @@ export function pickWinningSchedule(active: ScheduleRule[]): ScheduleRule | null
   const sorted = [...active].sort((a, b) => {
     const r = PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority];
     if (r !== 0) return r;
-    const scopeRank = (s: ScheduleRule) => (s.scope === 'device' ? 0 : 1);
+    const scopeRank = (s: ScheduleRule) => (s.scope === 'unit' ? 1 : 0);
     const sc = scopeRank(a) - scopeRank(b);
     if (sc !== 0) return sc;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;

@@ -1,7 +1,7 @@
 /** Chuỗi i18n — phần Lịch phát (FE-04, BE-09, NT-02) + engine chọn nội dung. */
 export const schedules = {
   title: 'Lịch phát',
-  subtitle: 'Lịch theo thiết bị hoặc cả đơn vị. Engine chọn nội dung theo múi giờ đơn vị; xung đột cùng mức ưu tiên sẽ chặn phát hành.',
+  subtitle: 'Lập lịch cho một thiết bị, nhóm màn hình hoặc cả đơn vị. Thời gian tính theo múi giờ của đơn vị.',
   refresh: 'Làm mới',
   updatedAt: 'Cập nhật lúc {{time}}',
   createButton: 'Thêm lịch',
@@ -82,7 +82,7 @@ export const schedules = {
     titlePlaceholder: 'ví dụ: Giờ hành chính',
     campaign: 'Chiến dịch (tùy chọn)',
     priority: 'Mức ưu tiên',
-    priorityHint: 'Giá trị lớn hơn thắng. Hòa nhau → lịch riêng thiết bị thắng lịch cả đơn vị.',
+    priorityHint: 'Nếu cùng mức ưu tiên, lịch nhóm và lịch riêng được ưu tiên hơn lịch cả đơn vị.',
     days: 'Thứ áp dụng',
     daysAll: 'Không chọn = mọi ngày trong tuần',
     dayLabels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
