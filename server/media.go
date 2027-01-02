@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"crypto/sha256"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -220,6 +219,7 @@ func registerMedia(m *http.ServeMux) {
 
 var transferMu sync.Mutex
 var downloads = map[string]int{}
+var errDownloadClosed = problem{http.StatusConflict, "Ngoài khung giờ tải."}
 
 func streamMedia(w http.ResponseWriter, r *http.Request, box, z string) error {
 	mid := r.PathValue("id")
@@ -232,9 +232,12 @@ func streamMedia(w http.ResponseWriter, r *http.Request, box, z string) error {
 	if e != nil {
 		return e
 	}
-	loc, _ := time.LoadLocation(c.Zone)
+	loc, e := time.LoadLocation(c.Zone)
+	if e != nil {
+		return e
+	}
 	if !windowOpen(c, time.Now().In(loc)) {
-		return problem{409, "Ngoài khung giờ tải."}
+		return errDownloadClosed
 	}
 	f, e := os.Open(playFile(mid, kind))
 	if e != nil {
@@ -251,22 +254,55 @@ func streamMedia(w http.ResponseWriter, r *http.Request, box, z string) error {
 		w.Header().Set("Content-Type", "image/png")
 	}
 	w.Header().Set("ETag", `"`+sha+`"`)
-	http.ServeContent(throttled{w, r, c, loc, z}, r, "", time.Time{}, f)
-	return nil
+	out := &throttled{ResponseWriter: w, r: r, c: c, loc: loc, unit: z}
+	return out.serve(f)
 }
 
 type throttled struct {
 	http.ResponseWriter
-	r    *http.Request
-	c    Config
-	loc  *time.Location
-	unit string
+	r       *http.Request
+	c       Config
+	loc     *time.Location
+	unit    string
+	pending int
+	closed  bool
 }
 
-func (t throttled) Write(b []byte) (int, error) {
+func (t *throttled) serve(f io.ReadSeeker) error {
+	http.ServeContent(t, t.r, "", time.Time{}, f)
+	if t.pending == 0 {
+		// Never append a JSON error to a transfer that has already started.
+		return nil
+	}
+	for _, key := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag"} {
+		t.Header().Del(key)
+	}
+	if t.closed {
+		return errDownloadClosed
+	}
+	return io.ErrUnexpectedEOF
+}
+
+// ServeContent announces the length before reading the file. Wait for the
+// first chunk so the window can still close without committing a 200 or 206.
+func (t *throttled) WriteHeader(code int) {
+	if (code == http.StatusOK || code == http.StatusPartialContent) &&
+		t.r.Method != http.MethodHead && t.Header().Get("Content-Length") != "0" {
+		t.pending = code
+		return
+	}
+	t.ResponseWriter.WriteHeader(code)
+}
+
+func (t *throttled) Write(b []byte) (int, error) {
 	start := time.Now()
 	if !windowOpen(t.c, start.In(t.loc)) {
-		return 0, errors.New("download window closed")
+		t.closed = true
+		return 0, errDownloadClosed
+	}
+	if t.pending != 0 {
+		t.ResponseWriter.WriteHeader(t.pending)
+		t.pending = 0
 	}
 	n, e := t.ResponseWriter.Write(b)
 	if e != nil {

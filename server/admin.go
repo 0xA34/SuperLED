@@ -1,14 +1,16 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
-	"github.com/lib/pq"
-	"golang.org/x/crypto/bcrypt"
 	"net/http"
 	"net/mail"
 	"strings"
 	"time"
+
+	"github.com/lib/pq"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type Config struct {
@@ -35,6 +37,24 @@ func (c Config) valid() bool {
 	_, mailErr := mail.ParseAddress(c.Email)
 	return e == nil && c.Width >= 16 && c.Height >= 16 && c.Width <= 4096 && c.Height <= 4096 && c.Width%2 == 0 && c.Height%2 == 0 && c.W >= 2 && c.H >= 2 && c.X >= 0 && c.Y >= 0 && c.X+c.W <= c.Width && c.Y+c.H <= c.Height && (c.Fit == "contain" || c.Fit == "cover" || c.Fit == "stretch") && c.Bitrate >= 128 && c.Bitrate <= 50000 && c.BoxKbps >= 0 && c.SiteKbps >= 0 && c.EmailDelay >= 0 && (c.Email == "" || mailErr == nil) && ((c.From == "" && c.To == "") || (minute(c.From) >= 0 && minute(c.To) >= 0 && c.From != c.To))
 }
+
+var errUnitNotFound = problem{http.StatusNotFound, "Không tìm thấy đơn vị."}
+
+// Each statement targets a single unit by its primary key.
+func requireUnit(result sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return errUnitNotFound
+	}
+	return nil
+}
+
 func registerAdmin(m *http.ServeMux) {
 	m.HandleFunc("GET /api/units", wrap(admin(func(w http.ResponseWriter, r *http.Request, u User, z string) error {
 		return replyRows(w, "SELECT id,name,parent FROM units WHERE $1 OR id=ANY($2) ORDER BY name", u.Role == "super", pq.Array(append(u.Units, u.Unit)))
@@ -87,12 +107,12 @@ func registerAdmin(m *http.ServeMux) {
 		if v == "main" {
 			return bad("Đơn vị gốc đang được sử dụng.")
 		}
-		res, e := db.Exec("DELETE FROM units WHERE id=$1", v)
-		if e != nil {
-			return bad("Đơn vị còn tài khoản, dữ liệu hoặc thiết bị liên kết.")
-		}
-		if n, _ := res.RowsAffected(); n != 1 {
-			return missing()
+		if e := requireUnit(db.Exec("DELETE FROM units WHERE id=$1", v)); e != nil {
+			var pe *pq.Error
+			if errors.As(e, &pe) && pe.Code == "23503" {
+				return bad("Đơn vị còn tài khoản, dữ liệu hoặc thiết bị liên kết.")
+			}
+			return e
 		}
 		return statusOK(w)
 	})))
@@ -125,12 +145,8 @@ func registerAdmin(m *http.ServeMux) {
 		if e = lock(tx, z); e != nil {
 			return e
 		}
-		res, e := tx.Exec("UPDATE units SET config=$1 WHERE id=$2", jsonstr(c), z)
-		if e != nil {
+		if e = requireUnit(tx.Exec("UPDATE units SET config=$1 WHERE id=$2", jsonstr(c), z)); e != nil {
 			return e
-		}
-		if n, _ := res.RowsAffected(); n != 1 {
-			return missing()
 		}
 		_, e = tx.Exec("UPDATE drafts SET approved='',rev=rev+1,author=$2 WHERE unit=$1", z, u.ID)
 		if e != nil {
@@ -218,7 +234,10 @@ func saveUser(w http.ResponseWriter, r *http.Request, u User, z string) error {
 			return bad("Nhập mật khẩu.")
 		}
 		p.ID = id()
-		_, e = tx.Exec("INSERT INTO users(id,login,role,password,unit,units,boxes,disabled) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.ID, p.Login, p.Role, pass, z, jsonstr(p.Units), jsonstr(p.Boxes), p.Disabled)
+		// A missing unit produces no row, even if the login is already taken.
+		e = requireUnit(tx.Exec(`INSERT INTO users(id,login,role,password,unit,units,boxes,disabled)
+			SELECT $1,$2,$3,$4,id,$6,$7,$8 FROM units WHERE id=$5`,
+			p.ID, p.Login, p.Role, pass, z, jsonstr(p.Units), jsonstr(p.Boxes), p.Disabled))
 	} else {
 		var old string
 		if e = tx.QueryRow("SELECT role FROM users WHERE id=$1 AND unit=$2 FOR UPDATE", p.ID, z).Scan(&old); e != nil {
@@ -232,14 +251,17 @@ func saveUser(w http.ResponseWriter, r *http.Request, u User, z string) error {
 			_, e = tx.Exec("DELETE FROM sessions WHERE owner_id=$1", p.ID)
 		}
 	}
-	var pe *pq.Error
-	if errors.As(e, &pe) && pe.Code == "23505" {
-		return bad("Tên đăng nhập đã được dùng.")
-	}
-	if errors.As(e, &pe) && pe.Code == "23503" {
-		return missing()
-	}
 	if e != nil {
+		var pe *pq.Error
+		if errors.As(e, &pe) {
+			switch {
+			case pe.Code == "23505" && pe.Constraint == "users_login_key":
+				return bad("Tên đăng nhập đã được dùng.")
+			case pe.Code == "23503" && pe.Constraint == "users_unit_fkey":
+				// The unit was deleted concurrently with the insert.
+				return errUnitNotFound
+			}
+		}
 		return e
 	}
 	if e = tx.Commit(); e != nil {
