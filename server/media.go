@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"crypto/sha256"
-
 	"fmt"
 	"io"
 	"net/http"
@@ -220,11 +219,12 @@ func registerMedia(m *http.ServeMux) {
 
 var transferMu sync.Mutex
 var downloads = map[string]int{}
+var errDownloadClosed = problem{http.StatusConflict, "Ngoài khung giờ tải."}
 
 func streamMedia(w http.ResponseWriter, r *http.Request, box, z string) error {
 	mid := r.PathValue("id")
-	var kind string
-	e := db.QueryRow("SELECT m.kind FROM media m WHERE m.id=$1 AND m.unit=$2 AND m.state='ready' AND (EXISTS(SELECT 1 FROM (SELECT body FROM manifests WHERE box=$3 ORDER BY id DESC LIMIT 1) j WHERE j.body->'Files' ? m.id) OR EXISTS(SELECT 1 FROM notices WHERE box=$3 AND media=m.id AND NOT cancelled AND until_ms>$4))", mid, z, box, time.Now().UnixMilli()).Scan(&kind)
+	var kind, sha string
+	e := db.QueryRow("SELECT m.kind,m.sha FROM media m WHERE m.id=$1 AND m.unit=$2 AND m.state='ready' AND (EXISTS(SELECT 1 FROM (SELECT body FROM manifests WHERE box=$3 ORDER BY id DESC LIMIT 1) j WHERE j.body->'Files' ? m.id) OR EXISTS(SELECT 1 FROM notices WHERE box=$3 AND media=m.id AND NOT cancelled AND until_ms>$4))", mid, z, box, time.Now().UnixMilli()).Scan(&kind, &sha)
 	if e != nil {
 		return missing()
 	}
@@ -232,15 +232,18 @@ func streamMedia(w http.ResponseWriter, r *http.Request, box, z string) error {
 	if e != nil {
 		return e
 	}
+	loc, e := time.LoadLocation(c.Zone)
+	if e != nil {
+		return e
+	}
+	if !windowOpen(c, time.Now().In(loc)) {
+		return errDownloadClosed
+	}
 	f, e := os.Open(playFile(mid, kind))
 	if e != nil {
 		return e
 	}
 	defer f.Close()
-	info, e := f.Stat()
-	if e != nil {
-		return e
-	}
 	transferMu.Lock()
 	downloads[z]++
 	transferMu.Unlock()
@@ -250,46 +253,81 @@ func streamMedia(w http.ResponseWriter, r *http.Request, box, z string) error {
 	} else {
 		w.Header().Set("Content-Type", "image/png")
 	}
-	w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
-	buf := make([]byte, 16*1024)
-	for {
-		start := time.Now()
-		loc, _ := time.LoadLocation(c.Zone)
-		if !windowOpen(c, start.In(loc)) {
-			return nil
-		}
-		n, e := f.Read(buf)
-		if n > 0 {
-			if _, err := w.Write(buf[:n]); err != nil {
-				return nil
-			}
-			rate := c.BoxKbps
-			if c.SiteKbps > 0 {
-				transferMu.Lock()
-				share := max(1, c.SiteKbps/max(1, downloads[z]))
-				transferMu.Unlock()
-				if rate == 0 || share < rate {
-					rate = share
-				}
-			}
-			if rate > 0 {
-				delay := time.Duration(float64(n)*8/float64(rate*1000)*float64(time.Second)) - time.Since(start)
-				if delay > 0 {
-					select {
-					case <-r.Context().Done():
-						return nil
-					case <-time.After(delay):
-					}
-				}
-			}
-		}
-		if e == io.EOF {
-			return nil
-		}
-		if e != nil {
-			return e
+	w.Header().Set("ETag", `"`+sha+`"`)
+	out := &throttled{ResponseWriter: w, r: r, c: c, loc: loc, unit: z}
+	return out.serve(f)
+}
+
+type throttled struct {
+	http.ResponseWriter
+	r       *http.Request
+	c       Config
+	loc     *time.Location
+	unit    string
+	pending int
+	closed  bool
+}
+
+func (t *throttled) serve(f io.ReadSeeker) error {
+	http.ServeContent(t, t.r, "", time.Time{}, f)
+	if t.pending == 0 {
+		// Never append a JSON error to a transfer that has already started.
+		return nil
+	}
+	for _, key := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag"} {
+		t.Header().Del(key)
+	}
+	if t.closed {
+		return errDownloadClosed
+	}
+	return io.ErrUnexpectedEOF
+}
+
+// ServeContent announces the length before reading the file. Wait for the
+// first chunk so the window can still close without committing a 200 or 206.
+func (t *throttled) WriteHeader(code int) {
+	if (code == http.StatusOK || code == http.StatusPartialContent) &&
+		t.r.Method != http.MethodHead && t.Header().Get("Content-Length") != "0" {
+		t.pending = code
+		return
+	}
+	t.ResponseWriter.WriteHeader(code)
+}
+
+func (t *throttled) Write(b []byte) (int, error) {
+	start := time.Now()
+	if !windowOpen(t.c, start.In(t.loc)) {
+		t.closed = true
+		return 0, errDownloadClosed
+	}
+	if t.pending != 0 {
+		t.ResponseWriter.WriteHeader(t.pending)
+		t.pending = 0
+	}
+	n, e := t.ResponseWriter.Write(b)
+	if e != nil {
+		return n, e
+	}
+	rate := t.c.BoxKbps
+	if t.c.SiteKbps > 0 {
+		transferMu.Lock()
+		share := max(1, t.c.SiteKbps/max(1, downloads[t.unit]))
+		transferMu.Unlock()
+		if rate == 0 || share < rate {
+			rate = share
 		}
 	}
+	if rate > 0 {
+		delay := time.Duration(float64(n)*8/float64(rate*1000)*float64(time.Second)) - time.Since(start)
+		if delay > 0 {
+			select {
+			case <-t.r.Context().Done():
+				return n, t.r.Context().Err()
+			case <-time.After(delay):
+			}
+		}
+	}
+	return n, nil
 }
 func windowOpen(c Config, t time.Time) bool {
 	if c.From == "" {

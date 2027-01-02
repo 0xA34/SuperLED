@@ -172,11 +172,20 @@ func validate(z string, p Plan) error {
 }
 func fileMeta(z, mid string) (File, error) {
 	var f File
-	e := db.QueryRow("SELECT id,name,kind,sha,tag,bytes,valid_from,valid_until,seconds FROM media WHERE unit=$1 AND id=$2 AND state='ready' AND NOT archived", z, mid).Scan(&f.ID, &f.Name, &f.Kind, &f.SHA, &f.Tag, &f.Bytes, &f.ValidFrom, &f.ValidUntil, &f.Seconds)
+	var archived bool
+	e := db.QueryRow(`SELECT id,name,kind,sha,tag,bytes,valid_from,valid_until,seconds,archived
+		FROM media WHERE unit=$1 AND id=$2 AND (state='ready' OR archived)`, z, mid).
+		Scan(&f.ID, &f.Name, &f.Kind, &f.SHA, &f.Tag, &f.Bytes, &f.ValidFrom, &f.ValidUntil, &f.Seconds, &archived)
 	if e == sql.ErrNoRows {
-		return f, bad("Media chưa sẵn sàng hoặc ngoài đơn vị.")
+		return File{}, bad("Media chưa sẵn sàng hoặc ngoài đơn vị.")
 	}
-	return f, e
+	if e != nil {
+		return File{}, e
+	}
+	if archived {
+		return File{}, bad(fmt.Sprintf("Tệp “%s” (ID %s) đã được lưu trữ. Hãy chọn tệp khác.", f.Name, f.ID))
+	}
+	return f, nil
 }
 
 // A draft can contain references archived after its last save. Let unrelated
