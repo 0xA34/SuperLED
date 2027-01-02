@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-
+	"slices"
 	"time"
 )
 
@@ -18,6 +18,9 @@ type List struct {
 	Items    []Item
 }
 type Slot struct {
+	Group                                        string   `json:",omitempty"`
+	GroupBoxes                                   []string `json:",omitempty"`
+	GroupName                                    string   `json:",omitempty"`
 	ID, Name, Box, List, Start, End, First, Last string
 	Days                                         []int
 	Priority                                     int
@@ -68,7 +71,7 @@ func dayOK(s Slot, t time.Time) bool {
 	return false
 }
 func meets(a, b Slot) bool {
-	if a.Box != b.Box || a.Priority != b.Priority {
+	if a.Priority != b.Priority || !shareTarget(a, b) {
 		return false
 	}
 	as, _ := date(a.First, false)
@@ -124,7 +127,7 @@ func winner(p Plan, box string, t time.Time) *Slot {
 	var top *Slot
 	for i := range p.Slots {
 		s := &p.Slots[i]
-		if (s.Box == "" || s.Box == box) && active(*s, t) && (top == nil || s.Priority > top.Priority || s.Priority == top.Priority && s.Box != "") {
+		if s.appliesTo(box) && active(*s, t) && (top == nil || s.Priority > top.Priority || s.Priority == top.Priority && (s.Box != "" || s.Group != "")) {
 			top = s
 		}
 	}
@@ -158,6 +161,9 @@ func validate(z string, p Plan) error {
 			if d < 1 || d > 7 {
 				return bad("Thứ trong tuần không hợp lệ.")
 			}
+		}
+		if s.Group != "" && (s.Box != "" || len(s.GroupBoxes) == 0) {
+			return bad("Lịch “" + s.Name + "” cần một nhóm cùng đơn vị có ít nhất một màn hình và không được chọn thêm Box riêng.")
 		}
 		if s.Box != "" && !validBox(s.Box, z) {
 			return bad("Thiết bị ngoài đơn vị hoặc đã thu hồi.")
@@ -237,6 +243,9 @@ func snapshot(z string, p Plan) (Manifest, error) {
 	if e != nil {
 		return m, e
 	}
+	if e = resolveGroupTargets(db, z, p); e != nil {
+		return m, e
+	}
 	if e = validate(z, p); e != nil {
 		return m, e
 	}
@@ -268,7 +277,11 @@ func forBox(m Manifest, box string) Manifest {
 	used := map[string]bool{}
 	files := map[string]bool{m.Plan.Fallback: true}
 	for _, s := range m.Plan.Slots {
-		if s.Box == "" || s.Box == box {
+		if s.appliesTo(box) {
+			// Keep the existing Android manifest contract and omit all other Box IDs.
+			if s.Group != "" {
+				s.Box, s.Group, s.GroupName, s.GroupBoxes = box, "", "", nil
+			}
 			out.Plan.Slots = append(out.Plan.Slots, s)
 			used[s.List] = true
 		}
@@ -305,7 +318,11 @@ func restrictedEdit(u User, old, next Plan) bool {
 		locked := []Slot{}
 		ids := map[string]bool{}
 		for _, s := range p.Slots {
-			if s.Box == "" || !u.box(s.Box) {
+			allowed := s.Box != "" && u.box(s.Box)
+			if s.Group != "" {
+				allowed = u.canUseGroup(s.GroupBoxes)
+			}
+			if !allowed {
 				locked = append(locked, s)
 				ids[s.List] = true
 			}
@@ -360,11 +377,24 @@ func planAction(w http.ResponseWriter, r *http.Request, u User, z string) error 
 		return problem{409, "Bản nháp vừa thay đổi. Tải lại trước khi lưu."}
 	}
 	if action == "save" {
+		// Keep the targets the editor saw to detect a membership change before
+		// a group is referenced by its first draft. Never use them for access.
+		submitted := slices.Clone(input.Body.Slots)
+		if e = resolveGroupTargets(tx, z, p, input.Body); e != nil {
+			return e
+		}
 		if !restrictedEdit(u, p, input.Body) {
 			return denied()
 		}
 		if e = validateDraft(z, p, input.Body); e != nil {
 			return e
+		}
+		for i := range input.Body.Slots {
+			s := &input.Body.Slots[i]
+			if s.Group != "" && len(submitted[i].GroupBoxes) > 0 && !slices.Equal(submitted[i].GroupBoxes, s.GroupBoxes) {
+				return problem{409, "Thành viên nhóm đã thay đổi. Hãy mở lại lịch và kiểm tra các màn hình."}
+			}
+			s.GroupBoxes, s.GroupName = nil, ""
 		}
 		_, e = tx.Exec("INSERT INTO drafts(unit,rev,body,author) VALUES($1,$2,$3,$4) ON CONFLICT(unit) DO UPDATE SET rev=excluded.rev,body=excluded.body,author=excluded.author,approved='',reason='',fingerprint=''", z, rev+1, jsonstr(input.Body), u.ID)
 	} else {
@@ -445,6 +475,11 @@ func registerPlans(m *http.ServeMux) {
 		} else if e != sql.ErrNoRows {
 			return e
 		}
+		if e = resolveGroupTargets(db, z, p); e != nil {
+			return e
+		}
+		hideGroupDetails(p, u)
+		hideGroupDetails(live.Plan, u)
 		return send(w, M{"body": p, "rev": rev, "author": a, "approved": ap, "reason": reason, "live": live.Plan, "publication": pub})
 	})))
 	m.HandleFunc("GET /api/preview", wrap(admin(func(w http.ResponseWriter, r *http.Request, u User, z string) error {

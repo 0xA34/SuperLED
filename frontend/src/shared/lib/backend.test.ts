@@ -71,6 +71,23 @@ describe('Go backend adapter', () => {
     expect(spy).toHaveBeenLastCalledWith('/plans/save?unit=main', expect.objectContaining({ body: { Rev: 7, Body: { Lists: [list], Fallback: 'media-1', Slots: [expect.objectContaining({ Start: '23:00', End: '01:00', Priority: 3, Days: [1, 2, 3, 4, 5, 6, 7] })] } } }));
   });
 
+  it('reads and saves a group target without converting it to a unit or a single Box', async () => {
+    const slot = { ID: 's', Name: 'Sáng', Group: 'g', GroupBoxes: ['a', 'b'], GroupName: 'Sảnh', Box: '',
+      List: 'list-1', Start: '08:00', End: '10:00', Days: [1], Priority: 2 };
+    const { request, spy } = fixture({
+      '/plans?unit=main': { body: { ...plan, Slots: [slot] }, rev: 7 },
+      '/plans/save?unit=main': { ok: true },
+    });
+    const res = await backendRequest('/schedules', {}, request);
+    expect(res?.data).toMatchObject({ schedules: [{ scope: 'group', groupId: 'g', groupName: 'Sảnh', groupDeviceIds: ['a', 'b'], deviceId: null }] });
+    await backendRequest('/schedules/s', { method: 'PATCH', body: { unitId: 'main', title: 'Sáng', scope: 'group',
+      groupId: 'g', groupDeviceIds: ['a', 'b'], deviceId: 'old', priority: 'MEDIUM', startMin: 480, endMin: 600,
+      days: [1], playlistId: 'list-1', enabled: true } }, request);
+    expect(spy).toHaveBeenLastCalledWith('/plans/save?unit=main', expect.objectContaining({
+      body: { Rev: 7, Body: { ...plan, Slots: [expect.objectContaining({ Group: 'g', GroupBoxes: ['a', 'b'], Box: '' })] } },
+    }));
+  });
+
   it('refuses unsupported default content without changing the backend', async () => {
     const { request, spy } = fixture();
     await expect(backendRequest('/units/main/default-content', { method: 'PUT', body: { text: 'Hello', playlistId: null } }, request)).rejects.toThrow('một tệp');

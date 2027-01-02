@@ -71,7 +71,10 @@ export function ScheduleListView({
         sortValue: (s) => s.scope,
         cell: (s) => (
           <div>
-            <div className="text-xs text-ink-2">{s.scope === 'unit' ? t('schedules.list.unitScope') : t('schedules.list.deviceScope')}</div>
+            <div className="text-xs text-ink-2">{s.scope === 'group' ? 'Nhóm màn hình' : s.scope === 'unit' ? t('schedules.list.unitScope') : t('schedules.list.deviceScope')}</div>
+            {s.scope === 'group' && <div className="text-2xs text-ink-3">
+              {s.groupName ? s.groupName + ' · ' + (s.groupDeviceIds?.length ?? 0) + ' Box' : 'Ngoài phạm vi quản lý'}
+            </div>}
             {s.scope === 'device' ? (
               <div className="text-2xs text-ink-3">{s.deviceId ? devicesById.get(s.deviceId)?.name ?? s.deviceId : '—'}</div>
             ) : null}
@@ -132,7 +135,7 @@ export function ScheduleListView({
         key: 'actions',
         header: t('schedules.list.col.actions'),
         align: 'right',
-        cell: (s) => (
+        cell: (s) => s.scope === 'group' && !s.groupName ? null : (
           <div className="flex justify-end gap-1">
             <Button
               size="xs"

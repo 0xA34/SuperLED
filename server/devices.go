@@ -198,6 +198,7 @@ func wsPair(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 func registerDevices(m *http.ServeMux) {
+	registerGroups(m)
 	m.HandleFunc("GET /api/pair/pending", wrap(admin(func(w http.ResponseWriter, r *http.Request, u User, z string) error {
 		if u.Role == "operator" {
 			return denied()
@@ -280,6 +281,9 @@ func registerDevices(m *http.ServeMux) {
 		}
 		if n, _ := res.RowsAffected(); n != 1 {
 			return missing()
+		}
+		if e = removeGroupBox(tx, z, box, u.ID); e != nil {
+			return e
 		}
 		if e = tx.Commit(); e != nil {
 			return e

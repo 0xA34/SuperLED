@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchDevice, fetchDeviceEvents, fetchDevices, revokeDevice, simSetDeviceNetwork } from './api';
 import { DEVICE_SCAN_INTERVAL_MS } from '@/shared/config/realtime';
+import { invalidateBackendPlans } from '@/shared/lib/plan-queries';
 import { toast } from '@/shared/ui/toast-store';
 import { t } from '@/shared/i18n';
 
@@ -44,6 +45,8 @@ export function useRevokeDeviceMutation() {
   return useMutation({
     mutationFn: (deviceId: string) => revokeDevice(deviceId),
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['screen-groups'] });
+      invalidateBackendPlans(qc);
       toast.ok(t('devices.revoke.success'), t('devices.revoke.pendingNote'));
       void qc.invalidateQueries({ queryKey: ['devices'] });
       void qc.invalidateQueries({ queryKey: ['pairing'] });

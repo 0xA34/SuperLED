@@ -47,7 +47,8 @@ function mapPlaylist(l: Row, unitId: string, revision?: number) {
     items: (l.Items ?? []).map((i: Row, position: number) => ({ id: `${l.ID}:${position}`, mediaId: i.Media, position, imageDurationSec: i.Seconds || null })) };
 }
 function mapSchedule(s: Row, unitId: string, revision?: number) {
-  return { id: s.ID, unitId, revision, title: s.Name, scope: s.Box ? 'device' : 'unit', deviceId: s.Box || null,
+  return { id: s.ID, unitId, revision, title: s.Name, scope: s.Group ? 'group' : s.Box ? 'device' : 'unit', deviceId: s.Box || null,
+    ...(s.Group ? { groupId: s.Group, groupName: s.GroupName ?? '', groupDeviceIds: s.GroupBoxes ?? [] } : {}),
     priority: s.Priority >= 3 ? 'HIGH' : s.Priority === 2 ? 'MEDIUM' : 'LOW', days: s.Days ?? [],
     startDate: s.First || null, endDate: s.Last || null, startMin: minutes(s.Start), endMin: minutes(s.End),
     playlistId: s.List, enabled: true, createdAt: '', updatedAt: '' };
@@ -274,7 +275,10 @@ export async function backendRequest(path: string, options: RequestOptions, requ
       if (scheduleId && index < 0) throw new ApiError(404, 'SCHEDULE_NOT_FOUND', 'Lịch phát đã bị xóa.');
       if (method === 'DELETE') body.Slots.splice(index, 1);
       else {
-        const saved = { ID: id, Name: input.title, Box: input.scope === 'device' ? input.deviceId : '', List: input.playlistId,
+        requireSupported(input.scope !== 'group' || Boolean(input.groupId), 'Hãy chọn nhóm màn hình.');
+        const saved = { ID: id, Name: input.title,
+        ...(input.scope === 'group' ? { Group: input.groupId, GroupBoxes: input.groupDeviceIds } : {}),
+        Box: input.scope === 'device' ? input.deviceId : '', List: input.playlistId,
         Start: time(input.startMin), End: time(input.endMin), First: input.startDate ?? '', Last: input.endDate ?? '',
         Days: input.days.length ? input.days : [1, 2, 3, 4, 5, 6, 7], Priority: ({ LOW: 1, MEDIUM: 2, HIGH: 3 } as Row)[input.priority] };
         if (index < 0) body.Slots.push(saved); else body.Slots[index] = saved;

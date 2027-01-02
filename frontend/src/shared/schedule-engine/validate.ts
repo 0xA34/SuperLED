@@ -17,7 +17,8 @@ export function validateSchedule(input: Partial<ScheduleInput>): ValidateResult 
   const add = (code: ValidationIssue['code']) => issues.push({ code, key: `schedules.validation.${camel(code)}` });
 
   if (!input.unitId || !input.unitId.trim()) add('UNIT_REQUIRED');
-  if (input.scope !== 'device' && input.scope !== 'unit') add('SCOPE_DEVICE_REQUIRED');
+  if (input.scope !== 'device' && input.scope !== 'unit' && input.scope !== 'group') add('SCOPE_DEVICE_REQUIRED');
+  if (input.scope === 'group' && !input.groupId?.trim()) add('SCOPE_DEVICE_REQUIRED');
   if (input.scope === 'device' && (!input.deviceId || !input.deviceId.trim())) add('SCOPE_DEVICE_REQUIRED');
 
   if (!input.title || !input.title.trim()) add('TITLE_REQUIRED');

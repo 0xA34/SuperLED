@@ -9,6 +9,8 @@ import { parseTimeToMinutes, normalizeTime } from '@/shared/lib/datetime';
 import { formatMinutes, isOvernight, DAY_LABELS } from '@/shared/schedule-engine';
 import { useSessionStore } from '@/shared/auth/session-store';
 import { useScope } from '@/shared/hooks/useUnits';
+import { Link } from 'react-router-dom';
+import { useScreenGroups } from '@/features/devices/groups';
 import { useDevicesQuery } from '@/features/devices/hooks';
 import { usePlaylistsQuery } from '@/features/playlists/hooks';
 import { useCreateScheduleMutation, useUpdateScheduleMutation } from '../hooks';
@@ -49,7 +51,9 @@ export function ScheduleFormDrawer({
   editing,
   schedules,
   defaultUnitId,
+  presetGroup,
 }: {
+  presetGroup?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editing: ScheduleDto | null;
@@ -64,6 +68,8 @@ export function ScheduleFormDrawer({
   const updateMut = useUpdateScheduleMutation();
 
   const [values, setValues] = useState<ScheduleFormValues>(EMPTY_FORM);
+  const groups = useScreenGroups(values.unitId, open && values.scope === 'group');
+  const selectedGroup = groups.data?.find(g => g.id === values.groupId);
   const [startText, setStartText] = useState('08:00');
   const [endText, setEndText] = useState('17:00');
   const [touched, setTouched] = useState(false);
@@ -86,7 +92,8 @@ export function ScheduleFormDrawer({
         setValues({
           ...EMPTY_FORM,
           unitId: unitDefaults,
-          scope: unit && canUseUnitScope(user!, unit.id) ? 'unit' : 'device',
+          scope: presetGroup ? 'group' : unit && canUseUnitScope(user!, unit.id) ? 'unit' : 'device',
+          groupId: presetGroup ?? undefined,
           playlistId: '',
         });
         setStartText('08:00');
@@ -137,7 +144,9 @@ export function ScheduleFormDrawer({
 
   const unitScopeAllowed = user ? canUseUnitScope(user, values.unitId) : false;
   const errors = fieldErrorsFromValidation(values);
-  const conflicts = useMemo(() => candidateConflicts(values, schedules, editing?.id ?? null), [values, schedules, editing]);
+  const conflicts = useMemo(() => candidateConflicts(
+    { ...values, groupDeviceIds: selectedGroup?.boxes }, schedules, editing?.id ?? null,
+  ), [values, schedules, editing, selectedGroup]);
 
   const timeError = (() => {
     const s = parseTimeToMinutes(startText);
@@ -168,6 +177,7 @@ export function ScheduleFormDrawer({
   };
 
   const canSubmit =
+    (values.scope !== 'group' || Boolean(selectedGroup?.boxes.length && !groups.isError && !groups.isFetching)) &&
     Object.keys(errors).length === 0 &&
     !timeError &&
     !createMut.isPending &&
@@ -180,6 +190,8 @@ export function ScheduleFormDrawer({
       ...values,
       title: values.title.trim(),
       deviceId: values.scope === 'device' ? values.deviceId : null,
+      groupId: values.scope === 'group' ? selectedGroup?.id : undefined,
+      groupDeviceIds: values.scope === 'group' ? selectedGroup?.boxes : undefined,
       startMin: values.startMin,
       endMin: values.endMin,
     };
@@ -216,7 +228,7 @@ export function ScheduleFormDrawer({
             id="sch-unit"
             value={values.unitId}
             disabled={Boolean(editing)}
-            onChange={(e) => patch({ unitId: e.target.value, deviceId: null, playlistId: '' })}
+            onChange={(e) => patch({ unitId: e.target.value, deviceId: null, groupId: undefined, playlistId: '' })}
           >
             <option value="">—</option>
             {writableUnits.map((u) => (
@@ -252,9 +264,37 @@ export function ScheduleFormDrawer({
             >
               {t('schedules.form.scopeDevice')}
             </button>
+            <button type="button" aria-pressed={values.scope === 'group'}
+              onClick={() => patch({ scope: 'group', deviceId: null })}
+              className={cx(
+                'h-7 rounded-sm border px-2.5 text-xs font-medium transition-colors',
+                values.scope === 'group' ? 'border-accent-line bg-accent-soft text-accent-text' : 'border-line bg-surface-2 text-ink-2 hover:text-ink',
+              )}>
+              Nhóm màn hình
+            </button>
           </div>
           {!unitScopeAllowed ? <p className="mt-1 text-2xs text-ink-3">{t('schedules.form.scopeUnitLocked')}</p> : null}
         </Field>
+
+        {values.scope === 'group' && (
+          <Field label="Chọn nhóm màn hình" htmlFor="sch-group" required
+            error={touched && !selectedGroup?.boxes.length ? 'Hãy chọn một nhóm có màn hình.' : null}>
+            <Select id="sch-group" disabled={groups.isLoading || groups.isError} value={values.groupId ?? ''}
+              onChange={e => patch({ groupId: e.target.value })}>
+              <option value="">{groups.isLoading ? 'Đang tải nhóm…' : 'Chọn nhóm'}</option>
+              {groups.data?.map(g => <option key={g.id} value={g.id} disabled={!g.boxes.length}>
+                {g.name} · {g.boxes.length} màn hình
+              </option>)}
+            </Select>
+            {groups.isError ? <Button size="sm" onClick={() => void groups.refetch()}>Không tải được nhóm. Thử lại</Button> :
+              !groups.isLoading && !groups.data?.some(g => g.boxes.length) ?
+                <p className="text-xs text-ink-3">Chưa có nhóm khả dụng. <Link className="text-accent-text underline" to="/devices?tab=groups">Xem nhóm màn hình</Link></p>
+                : selectedGroup ? <div className="rounded-md bg-surface-2 p-3 text-xs text-ink-2">
+                  <p className="font-semibold">Áp dụng cho {selectedGroup.boxes.length} màn hình khi phát hành</p>
+                  <p className="mt-1 max-h-24 overflow-auto break-words">{devicesForUnit.filter(d => selectedGroup.boxes.includes(d.id)).map(d => d.name).join(', ')}</p>
+                </div> : null}
+          </Field>
+        )}
 
         {values.scope === 'device' ? (
           <Field label={t('schedules.form.device')} htmlFor="sch-device" required error={touched && errors.deviceId ? t(errors.deviceId) : null}>

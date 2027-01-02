@@ -13,7 +13,11 @@ import { toast } from '@/shared/ui/toast-store';
 
 interface Draft {
   rev: number; author: string; approved: string; reason: string; publication: number;
-  body: { Lists: { ID: string; Items: { Media: string }[] }[]; Slots: { ID: string }[]; Fallback: string };
+  body: {
+    Lists: { ID: string; Name: string; Items: { Media: string }[] }[];
+    Slots: { ID: string; Name: string; List: string; Group?: string; GroupName?: string; GroupBoxes?: string[] }[];
+    Fallback: string;
+  };
 }
 type Action = 'approve' | 'reject' | 'publish';
 export default function BackendReleasesPage() {
@@ -34,6 +38,9 @@ export default function BackendReleasesPage() {
     onError: (e: Error) => { setConfirm(null); toast.error('Không cập nhật được kế hoạch', e.message); void query.refetch(); },
   });
   const draft = query.data, canManage = Boolean(user && user.role !== 'OPERATOR' && unit && scope.writableUnitIds.has(unit.id));
+  const groupSlots = draft?.body.Slots.filter(s => s.Group && (s.GroupName || canManage)) ?? [];
+  const deviceNames = new Map(devices.data?.map(d => [d.id, d.name]));
+  const playlistNames = new Map(draft?.body.Lists.map(l => [l.ID, l.Name]));
   const [confirmedRev, setConfirmedRev] = useState(0);
   const openConfirm = (action: Action) => { setConfirmedRev(draft!.rev); setConfirm(action); };
   return <Page><PageHeader title="Phát hành và phiên bản" description="Duyệt và phát hành kế hoạch đã lưu của đơn vị." />
@@ -41,6 +48,18 @@ export default function BackendReleasesPage() {
     {scope.error ? <ErrorState onRetry={scope.refetch} /> : query.isLoading ? <Skeleton className="h-40" /> : query.error ? <ErrorState onRetry={() => void query.refetch()} /> : draft && <>
       <section className="panel space-y-3 p-4"><h2 className="font-semibold">Bản nháp r{draft.rev}</h2>
         <p>{draft.body.Lists.length} playlist · {draft.body.Slots.length} lịch phát</p>
+        {groupSlots.length > 0 && <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Nhóm nhận lịch khi phát hành</h3>
+          {groupSlots.map(slot => <div key={slot.ID} className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm">
+            <p className="break-words font-medium">{slot.Name} · {playlistNames.get(slot.List) ?? slot.List}</p>
+            {slot.GroupBoxes?.length ? <>
+              <p className="mt-1 break-words text-ink-2">{slot.GroupName} · {slot.GroupBoxes.length} màn hình</p>
+              <p className="mt-1 max-h-24 overflow-auto break-words text-xs text-ink-3">
+                {slot.GroupBoxes.map(id => deviceNames.get(id) ?? id).join(', ')}
+              </p>
+            </> : <p className="text-danger-fg">Nhóm chưa có màn hình. Hãy cập nhật nhóm trước khi phát hành.</p>}
+          </div>)}
+        </div>}
         <p>{draft.approved ? `Đã duyệt bởi ${draft.approved}` : 'Chưa duyệt'} · Bản phát hành hiện tại: {draft.publication || 'Chưa có'}</p>
         {draft.reason && <Banner tone="warn">Lý do trả lại: {draft.reason}</Banner>}
         <Input aria-label="Lý do trả lại" placeholder="Lý do trả lại bản nháp" value={reason} onChange={e => setReason(e.target.value)} />

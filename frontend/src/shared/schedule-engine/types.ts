@@ -4,13 +4,15 @@ export type Priority = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export const PRIORITY_RANK: Record<Priority, number> = { LOW: 1, MEDIUM: 2, HIGH: 3 };
 
-/** Lịch phát: một khung giờ áp cho một thiết bị (`device`) hoặc cả đơn vị (`unit`). */
+/** Lịch phát: một khung giờ áp cho một thiết bị, một nhóm hoặc cả đơn vị. */
 export interface ScheduleRule {
   campaign?: string | null;
   id: string;
   unitId: string;
-  /** Phạm vi: thiết bị cụ thể hay toàn đơn vị. */
-  scope: 'device' | 'unit';
+  /** Phạm vi áp dụng của lịch. */
+  scope: 'device' | 'unit' | 'group';
+  groupId?: string;
+  groupDeviceIds?: string[];
   /** Bắt buộc khi scope = 'device'; phải cùng đơn vị. */
   deviceId?: string | null;
   title: string;
@@ -142,7 +144,7 @@ export interface ConflictPair {
   aId: string;
   bId: string;
   unitId: string;
-  scope: 'device' | 'unit';
+  scope: 'device' | 'unit' | 'group';
   deviceId?: string | null;
   priority: Priority;
   /** Mô tả ngắn để hiển thị (vd "T2 09:00–09:15"). */
@@ -150,8 +152,9 @@ export interface ConflictPair {
 }
 
 export interface ScheduleInput {
+  groupId?: string;
   unitId: string;
-  scope: 'device' | 'unit';
+  scope: 'device' | 'unit' | 'group';
   deviceId?: string | null;
   title: string;
   priority: Priority;

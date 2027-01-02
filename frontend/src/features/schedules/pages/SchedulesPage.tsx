@@ -49,10 +49,11 @@ export default function SchedulesPage() {
 
   const focusId = params.get('focus');
   const [tab, setTab] = useState<TabKey>('week');
-  const [unitFilter, setUnitFilter] = useState<string>('');
+  const [unitFilter, setUnitFilter] = useState(params.get('unit') ?? '');
   const [deviceFilter, setDeviceFilter] = useState<string>('');
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  const presetGroup = params.get('group');
   const [editing, setEditing] = useState<ScheduleDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ScheduleDto | null>(null);
 
@@ -93,7 +94,7 @@ export default function SchedulesPage() {
   );
   const filteredBySearch = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = q ? visibleSchedules.filter((s) => s.title.toLowerCase().includes(q)) : visibleSchedules;
+    const list = q ? visibleSchedules.filter((s) => [s.title, s.groupName ?? ''].some(v => v.toLowerCase().includes(q))) : visibleSchedules;
     return list.slice().sort((a, b) => a.unitId.localeCompare(b.unitId) || a.startMin - b.startMin || a.title.localeCompare(b.title, 'vi'));
   }, [visibleSchedules, search]);
 
@@ -325,8 +326,17 @@ export default function SchedulesPage() {
       )}
 
       <ScheduleFormDrawer
-        open={formOpen}
-        onOpenChange={setFormOpen}
+        open={formOpen || Boolean(presetGroup && unitFilter === effectiveUnitId && canManage)}
+        presetGroup={presetGroup}
+        onOpenChange={open => {
+          setFormOpen(open);
+          if (!open && presetGroup) {
+            const next = new URLSearchParams(params);
+            next.delete('group');
+            next.delete('unit');
+            setParams(next, { replace: true });
+          }
+        }}
         editing={editing}
         schedules={visibleSchedules}
         defaultUnitId={effectiveUnitId || null}

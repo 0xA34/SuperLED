@@ -60,8 +60,8 @@ func preflight(w http.ResponseWriter, r *http.Request, u User, z string) error {
 			missing[i] = old.Files[i].SHA != f.SHA
 		}
 		for t := now; t.Before(next); t = t.Add(time.Minute) {
-			s := winner(plan, b, t)
-			need := missing[plan.Fallback]
+			s := winner(given.Plan, b, t)
+			need := missing[given.Plan.Fallback]
 			if s != nil {
 				need = false
 				for _, l := range given.Plan.Lists {

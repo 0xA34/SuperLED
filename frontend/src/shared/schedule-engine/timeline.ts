@@ -7,7 +7,8 @@
  */
 import type { ScheduleRule } from './types';
 import { PRIORITY_RANK } from './types';
-import { pickWinningSchedule } from './resolve';
+import { sameScope } from './conflicts';
+import { ruleAppliesToDevice, pickWinningSchedule } from './resolve';
 import { segmentsForDay } from './window';
 
 export interface DayTimelineSegment {
@@ -37,7 +38,7 @@ export interface DayTimelineInput {
 /** Lọc lịch áp cho thiết bị này (đúng đơn vị; lịch đơn vị áp mọi Box trực thuộc). */
 export function rulesForDevice(rules: readonly ScheduleRule[], unitId: string, deviceId: string): ScheduleRule[] {
   return rules.filter(
-    (r) => r.enabled && r.unitId === unitId && (r.scope === 'unit' || r.deviceId === deviceId),
+    (r) => ruleAppliesToDevice(r, { unitId, device: { id: deviceId, unitId, name: '' } }),
   );
 }
 
@@ -92,8 +93,7 @@ export function computeDayTimeline(input: DayTimelineInput): DayTimelineSegment[
         const r2 = activeRules[y];
         if (!r1 || !r2) continue;
         if (r1.priority !== r2.priority) continue;
-        if (r1.scope !== r2.scope) continue;
-        if (r1.scope === 'device' && r1.deviceId !== r2.deviceId) continue;
+        if (!sameScope(r1, r2)) continue;
         conflict = true;
         break;
       }
@@ -133,6 +133,6 @@ export function computeDayTimeline(input: DayTimelineInput): DayTimelineSegment[
 export function ruleOutranks(a: ScheduleRule, b: ScheduleRule): boolean {
   const p = PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority];
   if (p !== 0) return p < 0;
-  if (a.scope !== b.scope) return a.scope === 'device';
+  if ((a.scope === 'unit') !== (b.scope === 'unit')) return b.scope === 'unit';
   return a.id < b.id;
 }
